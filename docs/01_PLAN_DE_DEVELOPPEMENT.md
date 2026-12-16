@@ -1,0 +1,105 @@
+# Plan de développement d'IMAGINE
+
+Règle d'or : **chaque étape doit donner quelque chose de jouable**. On ne passe à l'étape suivante que lorsque la précédente fonctionne et qu'on la comprend.
+
+Le kit couvre déjà les phases 1 à 4 (version prototype). Les cases ☑ indiquent ce qui est fourni.
+
+---
+
+## Phase 0 — Prise en main d'Unity (1 à 2 semaines)
+
+Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de base.
+
+- ☐ Installer Unity 6 LTS et lancer la scène de test du kit (voir README)
+- ☐ Suivre le parcours gratuit **Unity Learn › Unity Essentials** (https://learn.unity.com)
+- ☐ Comprendre : *GameObject*, *Component*, *Transform*, *Prefab*, *Inspector*, *Hierarchy*, *Console*
+- ☐ Comprendre le cycle de vie d'un script : `Awake` → `Start` → `Update` (chaque image) → `OnDestroy`
+- ☐ Exercice : pendant le jeu, sélectionne « Joueur » dans la *Hierarchy* et change `walkSpeed` dans l'Inspector
+
+## Phase 1 — Le joueur (fourni)
+
+- ☑ Déplacement 3e personne, course, saut, gravité — `PlayerMovement`
+- ☑ Caméra orbitale avec collisions — `PlayerCamera`
+- ☑ Points de vie, mort, réapparition — `Health`, `PlayerRespawn`
+- ☐ **À toi** : importer un personnage réaliste + animations (voir doc 03) et un `Animator` (marche, course, attaque)
+- ☐ **À toi** : remplacer la caméra par **Cinemachine** (package officiel)
+
+## Phase 2 — Objets, inventaire, interaction (fourni)
+
+- ☑ Objets en **ScriptableObjects** — `ItemData`
+- ☑ Inventaire à cases et piles — `Inventory`
+- ☑ Ramasser / jeter — `WorldItem`, `PlayerInteractor`
+- ☑ Équipement main + armure — `PlayerEquipment`
+- ☐ **À toi** : créer tes objets en assets (`Create > IMAGINE > Objet`) avec des icônes
+- ☐ **À toi** : une vraie interface d'inventaire (glisser-déposer) avec **UI Toolkit** ou **uGUI**
+
+## Phase 3 — Récolte, crafting, combat, construction (fourni en version simple)
+
+- ☑ Arbres, rochers, minerais avec niveau d'outil requis et repousse — `ResourceNode`
+- ☑ Recettes + stations (établi, forge) — `RecipeData`, `CraftingSystem`, `CraftingStation`
+- ☑ Attaque au corps à corps — `PlayerCombat`
+- ☑ Monstre avec IA (patrouille, poursuite, attaque, retour, butin, réapparition) — `MonsterAI`
+- ☑ Construction avec fantôme, grille, rotation, coût — `BuildingSystem`
+- ☑ Marché du village (achat/vente) — `Merchant`
+- ☐ **À toi** : NavMesh pour que les monstres contournent les obstacles (doc 03)
+- ☐ **À toi** : esquive / roulade, blocage au bouclier, endurance
+- ☐ **À toi** : construction « par emboîtement » (les murs se collent aux sols) avec des points d'accroche
+
+## Phase 4 — Survie et sauvegarde (fourni)
+
+- ☑ Faim, soif, endurance, dégâts de famine, régénération quand on est bien nourri — `SurvivalStats`
+- ☑ Nourriture et eau : baies (`BerryBush`), viande crue → cuite au feu de camp, puits et étang (`WaterSource`), gourde
+- ☑ Cycle jour/nuit (soleil, lumière ambiante, brouillard) ; monstres enragés la nuit — `DayNightCycle`, `MonsterAI`
+- ☑ Coffres de stockage constructibles — `StorageChest`
+- ☑ Sauvegarde/chargement JSON (F5/F9 + auto) : position, stats, inventaire, équipement, heure, bâtiments et contenu des coffres — `SaveSystem`, `ContentRegistry`
+- ☑ Durabilité des outils, armes et armure (avec alerte avant la casse) — `PlayerEquipment`
+- ☐ **À toi** : réparer les outils à l'établi (recette qui rend de la durabilité)
+- ☐ **À toi** : démonter ses constructions (rendre une partie des ressources)
+- ☐ **À toi** : dormir dans un lit pour passer la nuit et définir son point de réapparition
+- ☐ **À toi** : plusieurs emplacements de sauvegarde, menu « Continuer / Nouvelle partie »
+- ☐ **À toi** : sauvegarder aussi les ressources récoltées et les objets au sol
+
+## Phase 5 — Le monde (en continu)
+
+- ☐ Remplacer le sol plat par un **Terrain** Unity (montagnes, rivières, sentiers)
+- ☐ Placer de vrais modèles (arbres, rochers, maisons) — garder les mêmes scripts !
+- ☐ Zones de danger croissant : prairie → forêt → montagnes → terres maudites
+- ☐ Zones « difficiles d'accès » : falaises, ponts à réparer, passages qui demandent un objet
+- ☐ Plusieurs types de monstres et des boss
+- ☐ Sons (pas, coups, ambiance) et musique
+
+## Phase 6 — Multijoueur (2 à 3 mois, la grosse étape)
+
+⚠️ À commencer **uniquement** quand le jeu solo est amusant. Lire attentivement la doc 03.
+
+- ☐ Choisir une solution réseau (recommandé : **Netcode for GameObjects**, officiel Unity)
+- ☐ Prototype réseau séparé : 2 capsules qui se voient bouger
+- ☐ Le serveur décide de tout (inventaire, dégâts, récolte) : l'« autorité serveur »
+- ☐ Adapter les systèmes un par un : déplacement → santé → inventaire → récolte → combat → construction
+
+## Phase 7 — Social : clans, PvP, économie
+
+- ☐ Clans : créer, inviter, rangs (chef, officier, membre), base de clan partagée
+- ☐ Duels : demande / acceptation, zone de duel, **perte d'équipement** pour le perdant
+- ☐ Marché entre joueurs (hôtel des ventes) géré par le serveur
+- ☐ Base de données des comptes et des personnages
+
+## Phase 8 — Finition et publication
+
+- ☐ Menus (titre, options, touches), tutoriel
+- ☐ Optimisation (LOD, occlusion culling, profiler)
+- ☐ Tests avec des amis, corrections
+- ☐ Page Steam / itch.io, bande-annonce
+
+---
+
+## Ordre conseillé pour ajouter les systèmes (et pourquoi)
+
+```
+Joueur → Objets → Inventaire → Interaction → Récolte → Crafting → Combat → IA → Construction
+   → Survie/Sauvegarde → Monde → Multijoueur → Clans/PvP
+```
+
+- Chaque système **dépend du précédent** : le crafting a besoin de l'inventaire, qui a besoin des objets.
+- La **sauvegarde** vient avant le multijoueur : elle t'oblige à séparer les *données* (ce qu'on sauvegarde) de l'*affichage*, exactement ce que demande le réseau.
+- Le **multijoueur** arrive tard mais doit rester dans un coin de ta tête : c'est pour ça que le kit fait déjà passer les dégâts par `IDamageable` et l'inventaire par des méthodes `Add/Remove` (faciles à exécuter côté serveur).

@@ -122,4 +122,3 @@ Pourquoi un dossier `_IMAGINE` ? Le `_` le place en haut de la liste, et il sép
 | Le jeu est sombre | C'est peut-être la nuit (voir l'horloge en haut à gauche). Sinon, vérifie qu'il y a une *Directional Light* |
 | Je veux recommencer à zéro | Menu **IMAGINE > Sauvegarde > Supprimer la sauvegarde** (hors mode Play) |
 | Une ancienne sauvegarde charge mal après une modification | Normal si tu as changé un `id` d'objet : supprime la sauvegarde |
-# Imagine

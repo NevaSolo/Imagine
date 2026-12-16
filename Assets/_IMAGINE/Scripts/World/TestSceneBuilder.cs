@@ -1,0 +1,634 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Imagine
+{
+    /// <summary>
+    /// Génère une scène de test JOUABLE au lancement (Play), sans aucun asset :
+    ///   - un village (maisons, marché, établi, forge, feu de camp) ;
+    ///   - une forêt à l'est (arbres, rochers, loups) ;
+    ///   - une carrière au nord-ouest (minerai de fer, loups) ;
+    ///   - des ruines au nord, très loin (cristaux gardés par un Golem très puissant) ;
+    ///   - le joueur, la caméra et l'interface.
+    ///
+    /// Utilisation : un GameObject vide + ce script dans une scène, puis Play.
+    /// (Le menu IMAGINE > Créer la scène de test le fait pour toi.)
+    ///
+    /// Quand tu construiras ton vrai monde (Terrain, modèles 3D, prefabs), tu n'auras plus
+    /// besoin de ce script : il sert d'exemple de COMMENT assembler les composants.
+    /// </summary>
+    public class TestSceneBuilder : MonoBehaviour
+    {
+        public int seed = 12345;
+        public bool buildOnAwake = true;
+
+        public GameContent Content { get; private set; }
+
+        private Transform world;
+
+        // Emplacements des zones
+        private static readonly Vector3 VillageCenter = Vector3.zero;
+        private static readonly Vector3 ForestCenter = new Vector3(45f, 0f, 10f);
+        private static readonly Vector3 QuarryCenter = new Vector3(-50f, 0f, 45f);
+        private static readonly Vector3 RuinsCenter = new Vector3(0f, 0f, 115f);
+        private static readonly Vector3 PlayerSpawn = new Vector3(0f, 0.1f, -6f);
+
+        // Couleurs
+        private static readonly Color Grass = new Color(0.32f, 0.5f, 0.25f);
+        private static readonly Color Dirt = new Color(0.5f, 0.42f, 0.3f);
+        private static readonly Color Plaster = new Color(0.85f, 0.8f, 0.68f);
+        private static readonly Color Roof = new Color(0.55f, 0.22f, 0.15f);
+        private static readonly Color Wood = new Color(0.55f, 0.36f, 0.2f);
+        private static readonly Color Rock = new Color(0.52f, 0.52f, 0.5f);
+        private static readonly Color AncientStone = new Color(0.45f, 0.5f, 0.55f);
+
+        private void Awake()
+        {
+            if (buildOnAwake) Build();
+        }
+
+        public void Build()
+        {
+            Random.InitState(seed);
+            world = new GameObject("Monde (généré)").transform;
+            var templates = new GameObject("Modèles de bâtiments (cachés)").transform;
+
+            Content = GameContent.CreateDefault(templates);
+
+            SetupLighting();
+            CreateGround();
+            CreateVillage();
+            CreateForest();
+            CreateQuarry();
+            CreateRuins();
+            CreatePaths();
+            CreateSurvivalSpots();
+            CreatePlayer();
+            CreateMonsters();
+            CreateHUD();
+            CreateManagers();
+
+            MessageLog.Add("Bienvenue dans IMAGINE ! Vous n'avez rien... pour l'instant.", new Color(1f, 0.9f, 0.6f));
+            MessageLog.Add("1) Ramassez du bois et des pierres au sol avec [E].");
+            MessageLog.Add("2) Ouvrez la fabrication [C] : fabriquez une hache et une pioche.");
+            MessageLog.Add("3) Surveillez faim et soif : baies, viande cuite au feu, eau du puits.");
+            MessageLog.Add("4) Forêt à l'est, carrière au nord-ouest. Ruines au nord : TRÈS dangereuses (surtout la nuit).");
+        }
+
+        // ------------------------------------------------------------------ Environnement
+
+        private void SetupLighting()
+        {
+            if (FindFirstObjectByType<Light>() == null)
+            {
+                var sun = new GameObject("Soleil").AddComponent<Light>();
+                sun.type = LightType.Directional;
+                sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                sun.shadows = LightShadows.Soft;
+            }
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = 0.008f;
+            RenderSettings.fogColor = new Color(0.72f, 0.77f, 0.82f);
+        }
+
+        private void CreateGround()
+        {
+            Visuals.Primitive(PrimitiveType.Plane, "Sol", world, Vector3.zero, new Vector3(30f, 1f, 30f), Grass); // 300 x 300 m
+        }
+
+        private void Patch(string name, Vector3 center, float diameter, Color color)
+        {
+            Visuals.Primitive(PrimitiveType.Cylinder, name, world, center + Vector3.up * 0.01f,
+                              new Vector3(diameter, 0.01f, diameter), color, false);
+        }
+
+        private void PathSegment(Vector3 from, Vector3 to, float width = 3f)
+        {
+            Vector3 delta = to - from;
+            var path = Visuals.Primitive(PrimitiveType.Cube, "Chemin", world, (from + to) * 0.5f + Vector3.up * 0.012f,
+                                         new Vector3(width, 0.02f, delta.magnitude), Dirt, false);
+            path.transform.rotation = Quaternion.LookRotation(delta);
+        }
+
+        private void CreatePaths()
+        {
+            PathSegment(VillageCenter, ForestCenter + new Vector3(-18f, 0f, -4f));
+            PathSegment(VillageCenter, QuarryCenter + new Vector3(12f, 0f, -10f));
+            PathSegment(VillageCenter + new Vector3(0f, 0f, 12f), RuinsCenter + new Vector3(0f, 0f, -14f), 2f);
+
+            Sign(new Vector3(9f, 0f, 4f), ForestCenter);
+            Sign(new Vector3(-8f, 0f, 9f), QuarryCenter);
+            Sign(new Vector3(2.5f, 0f, 20f), RuinsCenter);
+        }
+
+        private void Sign(Vector3 position, Vector3 pointTowards)
+        {
+            var sign = new GameObject("Panneau").transform;
+            sign.SetParent(world, false);
+            sign.position = position;
+            Vector3 dir = pointTowards - position;
+            dir.y = 0f;
+            sign.rotation = Quaternion.LookRotation(dir);
+            Visuals.Primitive(PrimitiveType.Cylinder, "Poteau", sign, new Vector3(0, 0.9f, 0), new Vector3(0.12f, 0.9f, 0.12f), Wood);
+            Visuals.Primitive(PrimitiveType.Cube, "Flèche", sign, new Vector3(0, 1.6f, 0.4f), new Vector3(0.1f, 0.3f, 1f), new Color(0.7f, 0.5f, 0.3f), false);
+        }
+
+        // ------------------------------------------------------------------ Village
+
+        private void CreateVillage()
+        {
+            var village = new GameObject("Village").transform;
+            village.SetParent(world, false);
+
+            Patch("Place du village", VillageCenter, 26f, Dirt);
+
+            // Maisons, orientées vers la place.
+            House(village, new Vector3(-13f, 0f, 9f));
+            House(village, new Vector3(13f, 0f, 10f));
+            House(village, new Vector3(-15f, 0f, -9f));
+            House(village, new Vector3(15f, 0f, -10f));
+            House(village, new Vector3(-4f, 0f, 16f));
+
+            MarketStall(village, new Vector3(6f, 0f, -2f));
+
+            // Stations de fabrication et feu de camp : ce sont les MÊMES bâtiments que le joueur peut construire.
+            BuildingSystem.Spawn(Content.Workbench, new Vector3(-6f, 0f, -2f), Quaternion.Euler(0f, 90f, 0f), village);
+            BuildingSystem.Spawn(Content.Forge, new Vector3(-8f, 0f, 2f), Quaternion.identity, village);
+            BuildingSystem.Spawn(Content.Campfire, new Vector3(0f, 0f, 3f), Quaternion.identity, village);
+
+            // Branches et cailloux au sol : de quoi fabriquer ses premiers outils.
+            for (int i = 0; i < 14; i++)
+                WorldItem.Spawn(Content.Wood, 1, new Vector3(Random.Range(-9f, 9f), 0.3f, Random.Range(-22f, -5f)));
+            for (int i = 0; i < 12; i++)
+                WorldItem.Spawn(Content.Stone, 1, new Vector3(Random.Range(-9f, 9f), 0.3f, Random.Range(-22f, -5f)));
+        }
+
+        private void House(Transform parent, Vector3 position)
+        {
+            var house = new GameObject("Maison").transform;
+            house.SetParent(parent, false);
+            house.position = position;
+            Vector3 toCenter = VillageCenter - position;
+            toCenter.y = 0f;
+            house.rotation = Quaternion.LookRotation(toCenter); // la porte (+Z) regarde la place
+
+            Visuals.Primitive(PrimitiveType.Cube, "Murs", house, new Vector3(0, 1.5f, 0), new Vector3(5f, 3f, 4f), Plaster);
+            var roof = Visuals.Primitive(PrimitiveType.Cube, "Toit", house, new Vector3(0, 3f, 0), new Vector3(3.6f, 3.6f, 4.4f), Roof);
+            roof.transform.localRotation = Quaternion.Euler(0f, 0f, 45f); // cube tourné à 45° = toit à deux pentes
+            Visuals.Primitive(PrimitiveType.Cube, "Porte", house, new Vector3(0, 1f, 2.01f), new Vector3(1f, 2f, 0.05f), Wood, false);
+            Visuals.Primitive(PrimitiveType.Cube, "Fenêtre", house, new Vector3(1.6f, 1.8f, 2.01f), new Vector3(0.8f, 0.7f, 0.05f), new Color(0.6f, 0.8f, 0.95f), false);
+        }
+
+        private void MarketStall(Transform parent, Vector3 position)
+        {
+            var stall = new GameObject("Marché").transform;
+            stall.SetParent(parent, false);
+            stall.position = position;
+            stall.rotation = Quaternion.Euler(0f, -90f, 0f); // comptoir tourné vers la place
+
+            Visuals.Primitive(PrimitiveType.Cube, "Comptoir", stall, new Vector3(0, 0.5f, 0), new Vector3(3f, 1f, 1f), Wood);
+            foreach (var x in new[] { -1.4f, 1.4f })
+                foreach (var z in new[] { -1f, 0.6f })
+                    Visuals.Primitive(PrimitiveType.Cylinder, "Poteau", stall, new Vector3(x, 1.25f, z), new Vector3(0.1f, 1.25f, 0.1f), Wood);
+            Visuals.Primitive(PrimitiveType.Cube, "Toile", stall, new Vector3(0, 2.55f, -0.2f), new Vector3(3.4f, 0.1f, 2.2f), new Color(0.75f, 0.2f, 0.2f), false);
+            // Marchandises
+            Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(-0.8f, 1.15f, 0), Vector3.one * 0.3f, new Color(0.9f, 0.15f, 0.3f), false);
+            Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(0.2f, 1.15f, 0), Vector3.one * 0.3f, Rock, false);
+            Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(0.9f, 1.15f, 0), Vector3.one * 0.3f, new Color(1f, 0.83f, 0.25f), false);
+            // La marchande
+            Visuals.Primitive(PrimitiveType.Capsule, "Marchande", stall, new Vector3(0, 1f, -0.9f), new Vector3(0.6f, 0.9f, 0.6f), new Color(0.35f, 0.25f, 0.55f));
+
+            var merchant = stall.gameObject.AddComponent<Merchant>();
+            merchant.merchantName = "Marchande Elva";
+            merchant.currency = Content.Gold;
+            merchant.stock = new List<Merchant.ShopEntry>(Content.ShopStock);
+        }
+
+        // ------------------------------------------------------------------ Forêt
+
+        private void CreateForest()
+        {
+            var forest = new GameObject("Forêt").transform;
+            forest.SetParent(world, false);
+
+            var placed = new List<Vector3>();
+            for (int attempt = 0; attempt < 400 && placed.Count < 45; attempt++)
+            {
+                Vector2 offset = Random.insideUnitCircle * 24f;
+                Vector3 pos = ForestCenter + new Vector3(offset.x, 0f, offset.y);
+                if (!FarEnough(pos, placed, 3.5f)) continue;
+                placed.Add(pos);
+
+                if (placed.Count % 6 == 0) StoneRock(forest, pos);
+                else Tree(forest, pos);
+            }
+        }
+
+        private static bool FarEnough(Vector3 pos, List<Vector3> others, float minDistance)
+        {
+            foreach (var other in others)
+                if (Vector3.Distance(pos, other) < minDistance) return false;
+            return true;
+        }
+
+        private void Tree(Transform parent, Vector3 position)
+        {
+            var tree = new GameObject("Arbre").transform;
+            tree.SetParent(parent, false);
+            tree.position = position;
+            tree.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            tree.localScale = Vector3.one * Random.Range(0.8f, 1.3f);
+
+            Visuals.Primitive(PrimitiveType.Cylinder, "Tronc", tree, new Vector3(0, 2f, 0), new Vector3(0.5f, 2f, 0.5f), new Color(0.4f, 0.27f, 0.16f));
+            Color leaves = Color.Lerp(new Color(0.15f, 0.4f, 0.15f), new Color(0.3f, 0.55f, 0.2f), Random.value);
+            Visuals.Primitive(PrimitiveType.Sphere, "Feuillage", tree, new Vector3(0, 5f, 0), Vector3.one * 3.2f, leaves, false);
+            Visuals.Primitive(PrimitiveType.Sphere, "Feuillage", tree, new Vector3(0.7f, 4.2f, 0.3f), Vector3.one * 2.2f, leaves, false);
+
+            var node = tree.gameObject.AddComponent<ResourceNode>();
+            node.displayName = "Arbre";
+            node.resource = Content.Wood;
+            node.bestTool = ToolType.Axe;
+            node.allowBareHands = true;
+            node.minPerHit = 2;
+            node.maxPerHit = 3;
+            node.hitsToDeplete = 6;
+            node.respawnTime = 60f;
+        }
+
+        private void StoneRock(Transform parent, Vector3 position)
+        {
+            var rock = new GameObject("Rocher").transform;
+            rock.SetParent(parent, false);
+            rock.position = position;
+            rock.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            rock.localScale = Vector3.one * Random.Range(0.9f, 1.3f);
+
+            Visuals.Primitive(PrimitiveType.Sphere, "Pierre", rock, new Vector3(0, 0.4f, 0), new Vector3(1.6f, 1.1f, 1.4f), Rock);
+
+            var node = rock.gameObject.AddComponent<ResourceNode>();
+            node.displayName = "Rocher";
+            node.resource = Content.Stone;
+            node.bestTool = ToolType.Pickaxe;
+            node.allowBareHands = true;
+            node.minPerHit = 2;
+            node.maxPerHit = 3;
+            node.hitsToDeplete = 5;
+            node.respawnTime = 90f;
+        }
+
+        // ------------------------------------------------------------------ Carrière
+
+        private void CreateQuarry()
+        {
+            var quarry = new GameObject("Carrière").transform;
+            quarry.SetParent(world, false);
+            Patch("Sol de la carrière", QuarryCenter, 34f, new Color(0.45f, 0.43f, 0.4f));
+
+            var placed = new List<Vector3>();
+            for (int attempt = 0; attempt < 300 && placed.Count < 14; attempt++)
+            {
+                Vector2 offset = Random.insideUnitCircle * 14f;
+                Vector3 pos = QuarryCenter + new Vector3(offset.x, 0f, offset.y);
+                if (!FarEnough(pos, placed, 3.5f)) continue;
+                placed.Add(pos);
+
+                if (placed.Count % 3 == 0) StoneRock(quarry, pos);
+                else IronOreVein(quarry, pos);
+            }
+
+            // Gros blocs décoratifs (non récoltables) autour de la carrière.
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = i * 36f * Mathf.Deg2Rad;
+                Vector3 pos = QuarryCenter + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 18f;
+                var block = Visuals.Primitive(PrimitiveType.Cube, "Bloc", quarry, pos + Vector3.up * 1.5f,
+                                              new Vector3(Random.Range(3f, 5f), Random.Range(2.5f, 4.5f), Random.Range(3f, 5f)), Rock);
+                block.transform.rotation = Quaternion.Euler(Random.Range(-8f, 8f), Random.Range(0f, 360f), Random.Range(-8f, 8f));
+            }
+        }
+
+        private void IronOreVein(Transform parent, Vector3 position)
+        {
+            var vein = new GameObject("Filon de fer").transform;
+            vein.SetParent(parent, false);
+            vein.position = position;
+            vein.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+
+            Visuals.Primitive(PrimitiveType.Sphere, "Roche", vein, new Vector3(0, 0.5f, 0), new Vector3(1.8f, 1.3f, 1.6f), new Color(0.38f, 0.34f, 0.32f));
+            Color ore = new Color(0.8f, 0.45f, 0.2f);
+            for (int i = 0; i < 5; i++)
+            {
+                Vector3 p = new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.6f, 1.1f), Random.Range(-0.6f, 0.6f));
+                Visuals.Primitive(PrimitiveType.Cube, "Minerai", vein, p, Vector3.one * 0.25f, ore, false);
+            }
+
+            var node = vein.gameObject.AddComponent<ResourceNode>();
+            node.displayName = "Filon de fer";
+            node.resource = Content.IronOre;
+            node.bestTool = ToolType.Pickaxe;
+            node.requiredTier = 1;        // pioche en pierre minimum
+            node.allowBareHands = false;
+            node.minPerHit = 1;
+            node.maxPerHit = 2;
+            node.hitsToDeplete = 4;
+            node.respawnTime = 120f;
+        }
+
+        // ------------------------------------------------------------------ Ruines (zone dangereuse)
+
+        private void CreateRuins()
+        {
+            var ruins = new GameObject("Ruines anciennes").transform;
+            ruins.SetParent(world, false);
+            Patch("Dallage", RuinsCenter, 30f, new Color(0.5f, 0.52f, 0.55f));
+
+            // Colonnes brisées en cercle
+            for (int i = 0; i < 12; i++)
+            {
+                float angle = i * 30f * Mathf.Deg2Rad;
+                Vector3 pos = RuinsCenter + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 13f;
+                float height = Random.Range(1.5f, 6f);
+                Visuals.Primitive(PrimitiveType.Cylinder, "Colonne", ruins, pos + Vector3.up * height * 0.5f,
+                                  new Vector3(1.2f, height * 0.5f, 1.2f), AncientStone);
+            }
+
+            // Cristaux
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = (i * 72f + 20f) * Mathf.Deg2Rad;
+                CrystalCluster(ruins, RuinsCenter + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 7f);
+            }
+        }
+
+        private void CrystalCluster(Transform parent, Vector3 position)
+        {
+            var cluster = new GameObject("Cristaux").transform;
+            cluster.SetParent(parent, false);
+            cluster.position = position;
+
+            Color crystal = new Color(0.3f, 0.9f, 1f);
+            Visuals.Primitive(PrimitiveType.Cube, "Socle", cluster, new Vector3(0, 0.3f, 0), new Vector3(1.2f, 0.6f, 1.2f), AncientStone);
+            for (int i = 0; i < 4; i++)
+            {
+                var shard = Visuals.Primitive(PrimitiveType.Cube, "Éclat", cluster,
+                                              new Vector3(Random.Range(-0.3f, 0.3f), 1f, Random.Range(-0.3f, 0.3f)),
+                                              new Vector3(0.25f, Random.Range(0.8f, 1.6f), 0.25f), crystal, false);
+                shard.transform.localRotation = Quaternion.Euler(Random.Range(-25f, 25f), Random.Range(0f, 90f), Random.Range(-25f, 25f));
+            }
+
+            var node = cluster.gameObject.AddComponent<ResourceNode>();
+            node.displayName = "Cristal ancien";
+            node.resource = Content.Crystal;
+            node.bestTool = ToolType.Pickaxe;
+            node.requiredTier = 2;        // pioche en FER obligatoire
+            node.allowBareHands = false;
+            node.minPerHit = 1;
+            node.maxPerHit = 1;
+            node.hitsToDeplete = 3;
+            node.respawnTime = 180f;
+        }
+
+        // ------------------------------------------------------------------ Survie (phase 4)
+
+        private void CreateSurvivalSpots()
+        {
+            var survival = new GameObject("Survie").transform;
+            survival.SetParent(world, false);
+
+            // Puits au village
+            var well = new GameObject("Puits").transform;
+            well.SetParent(survival, false);
+            well.position = new Vector3(4f, 0f, 6f);
+            Visuals.Primitive(PrimitiveType.Cylinder, "Margelle", well, new Vector3(0, 0.45f, 0), new Vector3(1.6f, 0.45f, 1.6f), Rock);
+            Visuals.Primitive(PrimitiveType.Cylinder, "Eau", well, new Vector3(0, 0.91f, 0), new Vector3(1.2f, 0.01f, 1.2f), new Color(0.2f, 0.4f, 0.7f), false);
+            foreach (var x in new[] { -0.75f, 0.75f })
+                Visuals.Primitive(PrimitiveType.Cube, "Montant", well, new Vector3(x, 1.4f, 0), new Vector3(0.12f, 1.9f, 0.12f), Wood);
+            Visuals.Primitive(PrimitiveType.Cube, "Toit", well, new Vector3(0, 2.4f, 0), new Vector3(1.9f, 0.1f, 1f), Roof, false);
+            well.gameObject.AddComponent<WaterSource>().sourceName = "Puits";
+
+            // Étang près de la forêt (collider en trigger : on peut marcher dessus et boire)
+            var pond = Visuals.Primitive(PrimitiveType.Cylinder, "Étang", survival, new Vector3(28f, 0.02f, -10f),
+                                         new Vector3(9f, 0.02f, 7f), new Color(0.2f, 0.45f, 0.65f));
+            pond.GetComponent<Collider>().isTrigger = true;
+            pond.AddComponent<WaterSource>().sourceName = "Étang";
+
+            // Buissons de baies autour du village et à l'orée de la forêt
+            var bushes = new List<Vector3>();
+            for (int attempt = 0; attempt < 200 && bushes.Count < 16; attempt++)
+            {
+                Vector3 pos = attempt % 2 == 0
+                    ? new Vector3(Random.Range(-25f, 25f), 0f, Random.Range(-30f, -14f))       // sud du village
+                    : ForestCenter + new Vector3(Random.Range(-30f, -20f), 0f, Random.Range(-15f, 20f)); // orée de la forêt
+                if (!FarEnough(pos, bushes, 4f)) continue;
+                bushes.Add(pos);
+                BerryBush(survival, pos);
+            }
+        }
+
+        private void BerryBush(Transform parent, Vector3 position)
+        {
+            var bush = new GameObject("Buisson de baies").transform;
+            bush.SetParent(parent, false);
+            bush.position = position;
+
+            Visuals.Primitive(PrimitiveType.Sphere, "Feuillage", bush, new Vector3(0, 0.5f, 0), new Vector3(1.4f, 1f, 1.4f), new Color(0.2f, 0.45f, 0.2f));
+            var berries = new GameObject[6];
+            for (int i = 0; i < berries.Length; i++)
+            {
+                float angle = i * 60f * Mathf.Deg2Rad;
+                berries[i] = Visuals.Primitive(PrimitiveType.Sphere, "Baie", bush,
+                    new Vector3(Mathf.Cos(angle) * 0.62f, Random.Range(0.4f, 0.8f), Mathf.Sin(angle) * 0.62f),
+                    Vector3.one * 0.14f, new Color(0.75f, 0.1f, 0.35f), false);
+            }
+
+            var component = bush.gameObject.AddComponent<BerryBush>();
+            component.berry = Content.Berries;
+            component.berryVisuals = berries;
+        }
+
+        private void CreateManagers()
+        {
+            // Cycle jour/nuit et sauvegarde : des "gestionnaires" globaux, sur leurs propres objets.
+            new GameObject("Cycle jour-nuit").AddComponent<DayNightCycle>();
+            new GameObject("Système de sauvegarde").AddComponent<SaveSystem>();
+        }
+
+        // ------------------------------------------------------------------ Joueur
+
+        private void CreatePlayer()
+        {
+            var player = new GameObject("Joueur");
+            player.tag = "Player";
+            player.transform.position = PlayerSpawn;
+
+            var controller = player.AddComponent<CharacterController>();
+            controller.height = 1.8f;
+            controller.radius = 0.35f;
+            controller.center = new Vector3(0f, 0.9f, 0f);
+
+            // Visuel : une capsule + une visière pour voir où il regarde.
+            Visuals.Primitive(PrimitiveType.Capsule, "Corps", player.transform, new Vector3(0, 0.9f, 0), new Vector3(0.7f, 0.9f, 0.7f), new Color(0.25f, 0.45f, 0.75f), false);
+            Visuals.Primitive(PrimitiveType.Cube, "Visière", player.transform, new Vector3(0, 1.5f, 0.3f), new Vector3(0.45f, 0.12f, 0.12f), new Color(0.1f, 0.1f, 0.12f), false);
+            var shoulder = new GameObject("Épaule").transform;
+            shoulder.SetParent(player.transform, false);
+            shoulder.localPosition = new Vector3(0.42f, 1.25f, 0.1f);
+            var heldItem = Visuals.Primitive(PrimitiveType.Cube, "Objet en main", shoulder, new Vector3(0, 0, 0.45f), new Vector3(0.1f, 0.1f, 0.9f), Color.white, false);
+
+            // Couche "Ignore Raycast" (n°2) : la caméra et la visée de construction passent à travers le joueur.
+            Visuals.SetLayerRecursive(player, 2);
+
+            var health = player.AddComponent<Health>();
+            health.SetMax(100f);
+            player.AddComponent<SurvivalStats>();
+            player.AddComponent<Inventory>();
+            var equipment = player.AddComponent<PlayerEquipment>();
+            var movement = player.AddComponent<PlayerMovement>();
+            player.AddComponent<PlayerInteractor>();
+            var combat = player.AddComponent<PlayerCombat>();
+
+            var crafting = player.AddComponent<CraftingSystem>();
+            crafting.knownRecipes.AddRange(Content.Recipes);
+
+            var building = player.AddComponent<BuildingSystem>();
+            building.buildings.AddRange(Content.Buildings);
+
+            var respawn = player.AddComponent<PlayerRespawn>();
+            respawn.spawnPoint = PlayerSpawn;
+
+            var held = player.AddComponent<HeldItemVisual>();
+            held.equipment = equipment;
+            held.combat = combat;
+            held.pivot = shoulder;
+            held.itemRenderer = heldItem.GetComponent<Renderer>();
+
+            // Caméra
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                var camObject = new GameObject("Main Camera") { tag = "MainCamera" };
+                cam = camObject.AddComponent<Camera>();
+                camObject.AddComponent<AudioListener>();
+            }
+            cam.farClipPlane = 500f;
+            var follow = cam.GetComponent<PlayerCamera>();
+            if (follow == null) follow = cam.gameObject.AddComponent<PlayerCamera>();
+            follow.target = player.transform;
+            movement.cameraTransform = cam.transform;
+        }
+
+        // ------------------------------------------------------------------ Monstres
+
+        private void CreateMonsters()
+        {
+            var monsters = new GameObject("Monstres").transform;
+            monsters.SetParent(world, false);
+
+            // Loups : à la lisière de la forêt et dans la carrière.
+            Wolf(monsters, new Vector3(62f, 0f, 22f));
+            Wolf(monsters, new Vector3(66f, 0f, 2f));
+            Wolf(monsters, new Vector3(56f, 0f, -12f));
+            Wolf(monsters, new Vector3(-42f, 0f, 54f));
+            Wolf(monsters, new Vector3(-58f, 0f, 36f));
+
+            // Le gardien des ruines.
+            Golem(monsters, RuinsCenter);
+        }
+
+        private MonsterAI Wolf(Transform parent, Vector3 position)
+        {
+            var wolf = new GameObject("Loup");
+            wolf.transform.SetParent(parent, false);
+            wolf.transform.position = position + Vector3.up * 0.1f;
+
+            var controller = wolf.AddComponent<CharacterController>();
+            controller.height = 1.2f;
+            controller.radius = 0.45f;
+            controller.center = new Vector3(0f, 0.6f, 0f);
+
+            Color fur = new Color(0.42f, 0.4f, 0.38f);
+            Transform t = wolf.transform;
+            Visuals.Primitive(PrimitiveType.Cube, "Corps", t, new Vector3(0, 0.75f, 0), new Vector3(0.7f, 0.6f, 1.4f), fur, false);
+            Visuals.Primitive(PrimitiveType.Cube, "Tête", t, new Vector3(0, 1f, 0.9f), new Vector3(0.45f, 0.45f, 0.6f), fur, false);
+            Visuals.Primitive(PrimitiveType.Cube, "Queue", t, new Vector3(0, 0.9f, -0.85f), new Vector3(0.15f, 0.15f, 0.5f), fur, false);
+            foreach (var x in new[] { -0.22f, 0.22f })
+            {
+                foreach (var z in new[] { -0.5f, 0.5f })
+                    Visuals.Primitive(PrimitiveType.Cube, "Patte", t, new Vector3(x, 0.25f, z), new Vector3(0.15f, 0.5f, 0.15f), fur, false);
+                Visuals.Primitive(PrimitiveType.Sphere, "Œil", t, new Vector3(x * 0.6f, 1.08f, 1.2f), Vector3.one * 0.08f, Color.red, false);
+            }
+
+            var health = wolf.AddComponent<Health>();
+            health.SetMax(45f);
+
+            var ai = wolf.AddComponent<MonsterAI>();
+            ai.displayName = "Loup";
+            ai.barHeight = 1.7f;
+            ai.moveSpeed = 2f;
+            ai.chaseSpeed = 5.5f;   // plus rapide que la marche, moins que la course
+            ai.detectionRadius = 9f;
+            ai.attackRange = 1.9f;
+            ai.attackDamage = 7f;
+            ai.attackCooldown = 1.3f;
+            ai.leashRadius = 25f;
+            ai.respawnTime = 45f;
+            ai.loot.Add(new MonsterAI.LootEntry { item = Content.Leather, min = 1, max = 2, chance = 1f });
+            ai.loot.Add(new MonsterAI.LootEntry { item = Content.RawMeat, min = 1, max = 2, chance = 1f });
+            ai.loot.Add(new MonsterAI.LootEntry { item = Content.Fang, min = 1, max = 1, chance = 0.6f });
+            ai.loot.Add(new MonsterAI.LootEntry { item = Content.Gold, min = 2, max = 6, chance = 1f });
+            return ai;
+        }
+
+        private MonsterAI Golem(Transform parent, Vector3 position)
+        {
+            var golem = new GameObject("Golem ancien");
+            golem.transform.SetParent(parent, false);
+            golem.transform.position = position + Vector3.up * 0.1f;
+
+            var controller = golem.AddComponent<CharacterController>();
+            controller.height = 4.4f;
+            controller.radius = 1.1f;
+            controller.center = new Vector3(0f, 2.2f, 0f);
+
+            Color moss = new Color(0.36f, 0.42f, 0.34f);
+            Transform t = golem.transform;
+            Visuals.Primitive(PrimitiveType.Cube, "Torse", t, new Vector3(0, 2.5f, 0), new Vector3(2f, 2.2f, 1.4f), moss, false);
+            Visuals.Primitive(PrimitiveType.Cube, "Tête", t, new Vector3(0, 4.05f, 0.1f), new Vector3(1f, 0.9f, 1f), moss, false);
+            foreach (var x in new[] { -1f, 1f })
+            {
+                Visuals.Primitive(PrimitiveType.Cube, "Bras", t, new Vector3(x * 1.45f, 2.2f, 0), new Vector3(0.65f, 2.2f, 0.65f), AncientStone, false);
+                Visuals.Primitive(PrimitiveType.Cube, "Jambe", t, new Vector3(x * 0.55f, 0.7f, 0), new Vector3(0.75f, 1.4f, 0.75f), AncientStone, false);
+                Visuals.Primitive(PrimitiveType.Sphere, "Œil", t, new Vector3(x * 0.25f, 4.15f, 0.62f), Vector3.one * 0.18f, new Color(0.3f, 0.95f, 1f), false);
+            }
+
+            var health = golem.AddComponent<Health>();
+            health.SetMax(500f);
+
+            var ai = golem.AddComponent<MonsterAI>();
+            ai.displayName = "Golem ancien (très dangereux)";
+            ai.barHeight = 5f;
+            ai.moveSpeed = 1.5f;
+            ai.chaseSpeed = 3.2f;
+            ai.wanderRadius = 4f;
+            ai.detectionRadius = 12f;
+            ai.attackRange = 3.2f;
+            ai.attackDamage = 35f;
+            ai.attackCooldown = 2.2f;
+            ai.leashRadius = 18f;
+            ai.respawnTime = 300f;
+            ai.loot.Add(new MonsterAI.LootEntry { item = Content.Crystal, min = 2, max = 3, chance = 1f });
+            ai.loot.Add(new MonsterAI.LootEntry { item = Content.Gold, min = 40, max = 70, chance = 1f });
+            ai.loot.Add(new MonsterAI.LootEntry { item = Content.IronIngot, min = 2, max = 3, chance = 0.5f });
+            return ai;
+        }
+
+        // ------------------------------------------------------------------ Interface
+
+        private void CreateHUD()
+        {
+            var hud = new GameObject("Interface (HUD)").AddComponent<GameHUD>();
+            hud.currency = Content.Gold;
+        }
+    }
+}

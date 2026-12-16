@@ -1,0 +1,234 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Imagine
+{
+    /// <summary>
+    /// Sauvegarde / chargement en JSON (phase 4).
+    ///
+    ///   [F5] sauvegarder   [F9] charger   + sauvegarde automatique toutes les 2 minutes et en quittant.
+    ///
+    /// Ce qui est sauvegardé : position, vie, faim, soif, endurance, inventaire (avec l'usure),
+    /// équipement, jour et heure, bâtiments construits par le joueur (et le contenu des coffres).
+    /// Ce qui ne l'est pas (volontairement) : monstres, ressources, objets au sol — ils réapparaissent.
+    ///
+    /// Le fichier est dans Application.persistentDataPath (sous Windows :
+    /// C:\Users\TON_NOM\AppData\LocalLow\NOM_SOCIETE\IMAGINE\imagine_save.json).
+    /// </summary>
+    public class SaveSystem : MonoBehaviour
+    {
+        public const string FileName = "imagine_save.json";
+        public static string SavePath => Path.Combine(Application.persistentDataPath, FileName);
+
+        public bool loadOnStart = true;
+        [Tooltip("Secondes entre deux sauvegardes automatiques (0 = jamais).")]
+        public float autosaveInterval = 120f;
+        public KeyCode saveKey = KeyCode.F5;
+        public KeyCode loadKey = KeyCode.F9;
+
+        private GameObject player;
+        private float nextAutosave;
+
+        // Start en coroutine : on attend une image pour que tous les autres scripts soient prêts.
+        private IEnumerator Start()
+        {
+            yield return null;
+            player = GameObject.FindGameObjectWithTag("Player");
+            nextAutosave = Time.time + autosaveInterval;
+
+            if (loadOnStart && File.Exists(SavePath)) Load();
+        }
+
+        private void Update()
+        {
+            if (player == null) return;
+
+            if (Input.GetKeyDown(saveKey)) Save(true);
+            if (Input.GetKeyDown(loadKey)) Load();
+
+            if (autosaveInterval > 0f && Time.time >= nextAutosave)
+            {
+                nextAutosave = Time.time + autosaveInterval;
+                Save(false);
+            }
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (player != null) Save(false);
+        }
+
+        // ================================================================== SAUVEGARDER
+
+        public void Save(bool announce)
+        {
+            var health = player.GetComponent<Health>();
+            if (health != null && health.IsDead) return; // on ne sauvegarde pas pendant la mort
+
+            var data = new SaveData { savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") };
+
+            if (DayNightCycle.Instance != null)
+            {
+                data.day = DayNightCycle.Instance.Day;
+                data.hour = DayNightCycle.Instance.Hour;
+            }
+
+            // Joueur
+            var p = data.player;
+            p.position = player.transform.position;
+            p.rotationY = player.transform.eulerAngles.y;
+            if (health != null) p.health = health.Current;
+
+            var survival = player.GetComponent<SurvivalStats>();
+            if (survival != null)
+            {
+                p.hunger = survival.Hunger;
+                p.thirst = survival.Thirst;
+                p.stamina = survival.Stamina;
+            }
+
+            var equipment = player.GetComponent<PlayerEquipment>();
+            if (equipment != null)
+            {
+                p.mainHandSlot = equipment.MainHandIndex;
+                p.armorSlot = equipment.ArmorIndex;
+            }
+
+            p.inventory = SaveInventory(player.GetComponent<Inventory>());
+
+            // Bâtiments construits par le joueur
+            foreach (var placed in FindObjectsByType<PlacedBuilding>(FindObjectsSortMode.None))
+            {
+                if (placed.data == null) continue;
+                var b = new BuildingSave
+                {
+                    buildingId = placed.data.id,
+                    position = placed.transform.position,
+                    rotationY = placed.transform.eulerAngles.y,
+                };
+                var chest = placed.GetComponent<StorageChest>();
+                if (chest != null) b.storage = SaveInventory(chest.Storage);
+                data.buildings.Add(b);
+            }
+
+            try
+            {
+                File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
+                if (announce) MessageLog.Add("Partie sauvegardée.", MessageLog.Good);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[IMAGINE] Échec de la sauvegarde : " + e);
+                MessageLog.Add("Échec de la sauvegarde (voir la Console).", MessageLog.Bad);
+            }
+        }
+
+        private static List<SlotSave> SaveInventory(Inventory inventory)
+        {
+            var list = new List<SlotSave>();
+            if (inventory == null) return list;
+            foreach (var slot in inventory.Slots)
+            {
+                list.Add(slot.IsEmpty
+                    ? new SlotSave { itemId = "" }
+                    : new SlotSave { itemId = slot.item.id, amount = slot.amount, durability = slot.durability });
+            }
+            return list;
+        }
+
+        // ================================================================== CHARGER
+
+        public bool Load()
+        {
+            if (!File.Exists(SavePath))
+            {
+                MessageLog.Add("Aucune sauvegarde trouvée.", MessageLog.Warning);
+                return false;
+            }
+
+            SaveData data;
+            try
+            {
+                data = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[IMAGINE] Sauvegarde illisible : " + e);
+                MessageLog.Add("Sauvegarde illisible (voir la Console).", MessageLog.Bad);
+                return false;
+            }
+            if (data == null) return false;
+
+            if (DayNightCycle.Instance != null) DayNightCycle.Instance.SetTime(data.day, data.hour);
+
+            // Joueur
+            var p = data.player;
+            var movement = player.GetComponent<PlayerMovement>();
+            if (movement != null) movement.Teleport(p.position);
+            player.transform.rotation = Quaternion.Euler(0f, p.rotationY, 0f);
+
+            var health = player.GetComponent<Health>();
+            if (health != null) health.SetCurrent(p.health > 0f ? p.health : health.Max * 0.5f);
+
+            var survival = player.GetComponent<SurvivalStats>();
+            if (survival != null) survival.SetValues(p.hunger, p.thirst, p.stamina);
+
+            LoadInventory(player.GetComponent<Inventory>(), p.inventory);
+
+            var equipment = player.GetComponent<PlayerEquipment>();
+            if (equipment != null) equipment.RestoreEquipped(p.mainHandSlot, p.armorSlot);
+
+            // Bâtiments : on supprime ceux de la partie en cours puis on recrée ceux de la sauvegarde.
+            var building = player.GetComponent<BuildingSystem>();
+            if (building != null)
+            {
+                building.ClearPlayerBuildings();
+                foreach (var b in data.buildings)
+                {
+                    BuildingData def = ContentRegistry.GetBuilding(b.buildingId);
+                    if (def == null)
+                    {
+                        Debug.LogWarning($"[IMAGINE] Bâtiment inconnu dans la sauvegarde : « {b.buildingId} » (ignoré)");
+                        continue;
+                    }
+                    GameObject go = building.SpawnPlayerBuilding(def, b.position, Quaternion.Euler(0f, b.rotationY, 0f));
+                    var chest = go.GetComponent<StorageChest>();
+                    if (chest != null) LoadInventory(chest.Storage, b.storage);
+                }
+            }
+
+            MessageLog.Add($"Partie chargée ({data.savedAt}).", MessageLog.Good);
+            return true;
+        }
+
+        private static void LoadInventory(Inventory inventory, List<SlotSave> saved)
+        {
+            if (inventory == null) return;
+            inventory.ClearAll();
+            if (saved == null) return;
+
+            for (int i = 0; i < saved.Count && i < inventory.Size; i++)
+            {
+                SlotSave s = saved[i];
+                if (string.IsNullOrEmpty(s.itemId)) continue;
+
+                ItemData item = ContentRegistry.GetItem(s.itemId);
+                if (item == null)
+                {
+                    Debug.LogWarning($"[IMAGINE] Objet inconnu dans la sauvegarde : « {s.itemId} » (ignoré)");
+                    continue;
+                }
+                inventory.SetSlot(i, item, s.amount, s.durability);
+            }
+        }
+
+        /// <summary>Supprime le fichier de sauvegarde (nouvelle partie).</summary>
+        public static void DeleteSave()
+        {
+            if (File.Exists(SavePath)) File.Delete(SavePath);
+        }
+    }
+}
