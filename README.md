@@ -1,0 +1,125 @@
+# IMAGINE — Kit de démarrage Unity
+
+> **Survive · Craft · Build · Together**
+> Un RPG 3D en monde ouvert : tu commences sans pouvoir ni équipement. Tu fabriques tes outils, tes armes et ta base, tu explores des zones de plus en plus dangereuses, puis tu joues avec les autres (clans, duels…).
+
+Ce dossier contient **une base de projet Unity prête à l'emploi** :
+
+- 39 scripts C# commentés en français (joueur, inventaire, objets, récolte, crafting, combat, IA, construction, marché, interface) ;
+- **phase 4 incluse** : faim, soif, endurance, cycle jour/nuit, coffres, sauvegarde JSON, durabilité des outils ;
+- **une scène de test jouable sans aucun modèle 3D** : elle se génère toute seule quand tu appuies sur Play (village, forêt, carrière, ruines, loups, golem) ;
+- un menu `IMAGINE` dans Unity pour créer les dossiers et la scène en un clic ;
+- la documentation pour la suite, dans [docs/](docs/).
+
+---
+
+## 1. Installer Unity (≈ 30 min)
+
+1. Télécharge **Unity Hub** : https://unity.com/download
+2. Dans Unity Hub > **Installs** > **Install Editor** : choisis la dernière version **Unity 6 LTS** (6000.x).
+   - Modules conseillés : *Microsoft Visual Studio Community* (éditeur de code) et la documentation.
+   - Tu peux aussi utiliser **VS Code** (avec l'extension « Unity ») ou **JetBrains Rider**.
+3. Crée un compte Unity (gratuit, licence *Personal*).
+
+## 2. Créer le projet et importer le kit (≈ 10 min)
+
+1. Unity Hub > **Projects** > **New project** > modèle **Universal 3D** (URP), nom : `IMAGINE`.
+   > Crée-le dans un dossier **vide** (ex. `E:\UnityProjects\IMAGINE`), pas dans ce dossier-ci.
+2. Ferme Unity, puis copie le dossier **`Assets/_IMAGINE`** de ce kit dans le dossier `Assets` de ton nouveau projet.
+3. Rouvre le projet. Unity compile les scripts (barre de chargement en bas à droite).
+4. **Réglage obligatoire** — les scripts utilisent l'ancien système de touches (plus simple pour apprendre) :
+   `Edit > Project Settings > Player > Other Settings > Active Input Handling` → **Both**.
+   Unity va redémarrer.
+   > Si tu oublies cette étape, tu verras l'erreur `InvalidOperationException: You are trying to read Input using the UnityEngine.Input class…`.
+
+## 3. Lancer la scène de test (1 min)
+
+1. Menu en haut : **IMAGINE > 1. Créer les dossiers du projet**
+2. **IMAGINE > 2. Créer la scène de test**
+3. Appuie sur **Play ▶**. Clique dans la vue *Game* pour capturer la souris.
+
+### Commandes
+
+| Touche | Action |
+|---|---|
+| ZQSD / WASD / flèches | Se déplacer |
+| Maj | Courir |
+| Espace | Sauter |
+| Souris / molette | Caméra / zoom |
+| Clic gauche | Frapper (récolter un arbre, miner, attaquer) |
+| E | Interagir / ramasser |
+| Tab ou I | Inventaire (clic = équiper/utiliser, Maj+clic = jeter) |
+| C | Fabrication |
+| B | Mode construction (1-9 choisir, R tourner, clic gauche placer, clic droit quitter) |
+| F5 / F9 | Sauvegarder / charger (sauvegarde auto toutes les 2 min et en quittant) |
+| Échap | Fermer le menu / libérer la souris |
+| H | Afficher/masquer l'aide |
+
+### Ce que tu peux tester tout de suite (la boucle de jeu)
+
+1. **Survivre** : ramasse les branches et cailloux autour de toi (`E`).
+2. **Fabriquer** : `C` → *Hache en pierre* et *Pioche en pierre*. Équipe-les depuis l'inventaire (`Tab`).
+3. **Récolter** : suis le chemin vers l'**est** → forêt. Coupe des arbres (plus rapide avec la hache).
+4. **Combattre** : des **loups** rôdent à la lisière. Ils lâchent du cuir, des crocs et de l'or.
+5. **Commercer** : reviens au village, parle à la **Marchande Elva** (`E`) pour vendre et acheter des potions.
+6. **Progresser** : à la **carrière (nord-ouest)**, mine le **minerai de fer** (pioche obligatoire) → *Lingot* à la **Forge** → *Épée en fer*, *Pioche en fer* et *Armure de cuir* à l'**Établi**.
+7. **Construire** : `B` → murs, sols, feu de camp, et même ton propre établi ou ta forge.
+8. **Survivre** : la faim et la soif baissent. Cueille des **baies** (`E` sur les buissons), cuis la **viande** de loup au **feu de camp** (`C` à côté du feu), bois au **puits** ou à l'**étang**. Courir, sauter et frapper consomment de l'**endurance**.
+9. **Stocker** : construis un **coffre** (`B`) pour ranger tes ressources. Attention, tes outils **s'usent** et finissent par casser.
+10. **La nuit** : toutes les 12 minutes, une nuit tombe et les monstres deviennent **enragés** (plus rapides, plus forts, voient plus loin).
+11. **Le défi** : les **ruines au nord** cachent des cristaux rares… gardés par un **Golem ancien** (500 PV, 35 dégâts). N'y va pas sans épée en fer, armure et potions !
+
+---
+
+## 4. Structure du projet
+
+```
+Assets/_IMAGINE/
+├── Scripts/
+│   ├── Core/          Health, IDamageable, MessageLog, UIState      ← briques communes
+│   ├── Player/        Movement, Camera, Interactor, Equipment, Respawn
+│   ├── Items/         ItemData (ScriptableObject), ItemAmount, WorldItem
+│   ├── Inventory/     Inventory, InventorySlot
+│   ├── Interaction/   IInteractable
+│   ├── Gathering/     ResourceNode (arbres, rochers, minerais)
+│   ├── Crafting/      RecipeData (ScriptableObject), CraftingSystem, CraftingStation
+│   ├── Combat/        PlayerCombat, HeldItemVisual
+│   ├── AI/            MonsterAI (machine à états)
+│   ├── Building/      BuildingData (ScriptableObject), BuildingSystem
+│   ├── Village/       Merchant
+│   ├── Survival/      SurvivalStats, WaterSource, BerryBush           ← phase 4
+│   ├── Storage/       StorageChest                                    ← phase 4
+│   ├── Save/          SaveSystem, SaveData, ContentRegistry           ← phase 4
+│   ├── UI/            GameHUD (interface de prototype)
+│   ├── World/         TestSceneBuilder, GameContent, Visuals, DayNightCycle
+│   └── Editor/        ImagineEditorMenu (menu IMAGINE)
+├── ScriptableObjects/ Items/ Recipes/ Buildings/   ← tes futures fiches de données
+├── Prefabs/           Player/ Monsters/ Buildings/ Items/ Environment/
+├── Art/               Models/ Materials/ Textures/ Animations/
+├── Audio/             Music/ SFX/
+├── Scenes/
+└── UI/
+```
+
+Pourquoi un dossier `_IMAGINE` ? Le `_` le place en haut de la liste, et il sépare **ton** travail des packages que tu importeras depuis l'Asset Store (qui créent leurs propres dossiers).
+
+## 5. Documentation
+
+| Fichier | Contenu |
+|---|---|
+| [docs/01_PLAN_DE_DEVELOPPEMENT.md](docs/01_PLAN_DE_DEVELOPPEMENT.md) | Le plan étape par étape, du prototype au multijoueur |
+| [docs/02_ARCHITECTURE_ET_SCRIPTS.md](docs/02_ARCHITECTURE_ET_SCRIPTS.md) | Comment les scripts fonctionnent ensemble + ajouter un objet, une recette, un monstre, un bâtiment |
+| [docs/03_SUITE_DU_DEVELOPPEMENT.md](docs/03_SUITE_DU_DEVELOPPEMENT.md) | Conseils : graphismes réalistes, sauvegarde, multijoueur, clans, PvP, organisation |
+
+## 6. Si quelque chose ne marche pas
+
+| Problème | Solution |
+|---|---|
+| Erreur `InvalidOperationException … Input System package` | Voir l'étape 2.4 (*Active Input Handling* → *Both*) |
+| Les objets sont **roses** | Le projet n'est pas en URP ni en Built-in standard : crée le projet avec le modèle **Universal 3D** |
+| Le menu `IMAGINE` n'apparaît pas | Une erreur de compilation bloque tout : ouvre la **Console** (`Ctrl+Maj+C`) et lis la 1re erreur rouge |
+| La souris ne tourne pas la caméra | Clique dans la vue *Game* (Échap libère la souris) |
+| Le jeu est sombre | C'est peut-être la nuit (voir l'horloge en haut à gauche). Sinon, vérifie qu'il y a une *Directional Light* |
+| Je veux recommencer à zéro | Menu **IMAGINE > Sauvegarde > Supprimer la sauvegarde** (hors mode Play) |
+| Une ancienne sauvegarde charge mal après une modification | Normal si tu as changé un `id` d'objet : supprime la sauvegarde |
+# Imagine
