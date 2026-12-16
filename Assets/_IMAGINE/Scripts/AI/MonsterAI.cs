@@ -71,6 +71,9 @@ namespace Imagine
         /// <summary>Le dernier à l'avoir frappé (pour savoir QUI l'a vaincu).</summary>
         public GameObject LastAttacker { get; private set; }
 
+        /// <summary>Moment de la dernière attaque (utilisé par LegSwingAnimator pour l'animer).</summary>
+        public float LastAttackTime { get; private set; } = -10f;
+
         /// <summary>Appelé à la mort, avec le vainqueur (peut être null).</summary>
         public event Action<GameObject> OnKilled;
 
@@ -164,6 +167,7 @@ namespace Imagine
                     if (Time.time >= nextAttackTime)
                     {
                         nextAttackTime = Time.time + attackCooldown;
+                        LastAttackTime = Time.time;
                         playerHealth.TakeDamage(Damage, gameObject);
                         StartCoroutine(Punch(1.12f));
                     }

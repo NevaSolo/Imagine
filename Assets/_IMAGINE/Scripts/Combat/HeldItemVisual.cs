@@ -3,20 +3,23 @@ using UnityEngine;
 namespace Imagine
 {
     /// <summary>
-    /// Affiche l'objet tenu en main (un simple bâton coloré pour le prototype)
-    /// et l'anime quand le joueur frappe. Plus tard : vrai modèle 3D + Animator.
+    /// Affiche l'équipement sur le personnage :
+    ///   - le modèle de l'objet en main (hache, épée...) dans la main droite ;
+    ///   - les pièces d'armure, de la couleur de l'armure équipée.
+    /// Le mouvement du coup est géré par HumanoidAnimator.
     /// </summary>
     public class HeldItemVisual : MonoBehaviour
     {
         public PlayerEquipment equipment;
-        public PlayerCombat combat;
-        [Tooltip("Point de rotation (l'épaule).")]
-        public Transform pivot;
-        public Renderer itemRenderer;
-        public float swingDuration = 0.25f;
+        public HumanoidRig rig;
+
+        private ItemData shownItem;
+        private GameObject shownModel;
+        private Renderer[] armorRenderers;
 
         private void Start()
         {
+            if (rig != null && rig.armor != null) armorRenderers = rig.armor.GetComponentsInChildren<Renderer>(true);
             if (equipment != null) equipment.OnChanged += Refresh;
             Refresh();
         }
@@ -28,20 +31,30 @@ namespace Imagine
 
         private void Refresh()
         {
-            if (itemRenderer == null || equipment == null) return;
+            if (rig == null || equipment == null) return;
+
+            // Objet en main : on reconstruit le modèle seulement s'il a changé.
             ItemData item = equipment.MainHand;
-            itemRenderer.enabled = item != null;
-            if (item != null) Visuals.SetColor(itemRenderer, item.worldColor);
-        }
+            if (item != shownItem)
+            {
+                if (shownModel != null) Destroy(shownModel);
+                shownModel = null;
+                shownItem = item;
+                if (item != null && rig.handSocket != null)
+                {
+                    shownModel = ModelFactory.BuildItem(item, rig.handSocket);
+                    Visuals.SetLayerRecursive(shownModel, gameObject.layer); // même couche que le joueur
+                }
+            }
 
-        private void Update()
-        {
-            if (pivot == null || combat == null) return;
-
-            float t = (Time.time - combat.LastAttackTime) / swingDuration;
-            // Bras levé (-70°) puis abaissé (+50°) pendant le coup ; au repos : 20°.
-            float angle = t < 1f ? Mathf.Lerp(-70f, 50f, t) : 20f;
-            pivot.localRotation = Quaternion.Euler(angle, 0f, 0f);
+            // Armure
+            if (rig.armor != null)
+            {
+                ItemData armor = equipment.Armor;
+                rig.armor.gameObject.SetActive(armor != null);
+                if (armor != null && armorRenderers != null)
+                    foreach (var r in armorRenderers) Visuals.SetColor(r, armor.worldColor);
+            }
         }
     }
 }

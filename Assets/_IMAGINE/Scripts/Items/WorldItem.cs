@@ -42,19 +42,40 @@ namespace Imagine
             else MessageLog.Add("Inventaire plein !", MessageLog.Bad);
         }
 
-        /// <summary>Crée un objet au sol (petit cube coloré) à la position donnée.</summary>
+        /// <summary>Crée un objet au sol (avec son modèle simple, voir ModelFactory) à la position donnée.</summary>
         public static WorldItem Spawn(ItemData item, int amount, Vector3 position, int durability = -1)
         {
             if (item == null || amount <= 0) return null;
 
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = $"Objet au sol - {item.displayName}";
+            var go = new GameObject($"Objet au sol - {item.displayName}");
             go.transform.position = position;
-            go.transform.localScale = Vector3.one * (item.isUnique ? 0.6f : 0.35f); // les objets uniques se voient de loin
-            Visuals.SetColor(go.GetComponent<Renderer>(), item.worldColor);
+            if (item.isUnique) go.transform.localScale = Vector3.one * 1.5f; // les objets uniques se voient de loin
+
+            GameObject model = ModelFactory.BuildItem(item, go.transform);
+            if (ModelFactory.IsHandHeld(ModelFactory.ResolveShape(item)))
+                model.transform.localRotation = Quaternion.Euler(0f, 0f, 65f); // outils et armes posés en biais
+
+            // On centre le modèle sur l'objet, puis on le pose au-dessus du sol.
+            Bounds bounds = ModelFactory.WorldBounds(go);
+            model.transform.position -= bounds.center - go.transform.position;
+            go.transform.position = new Vector3(position.x, Mathf.Max(position.y, bounds.extents.y + 0.05f), position.z);
 
             // Trigger : le joueur ne bute pas dessus, mais l'interacteur le détecte.
-            go.GetComponent<Collider>().isTrigger = true;
+            var trigger = go.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            float scale = go.transform.localScale.x;
+            trigger.size = Vector3.Max(bounds.size, Vector3.one * 0.5f) / scale;
+
+            if (item.isUnique)
+            {
+                // Une lueur de la couleur de l'objet : on le repère même la nuit.
+                var glow = new GameObject("Lueur").AddComponent<Light>();
+                glow.transform.SetParent(go.transform, false);
+                glow.type = LightType.Point;
+                glow.color = item.worldColor;
+                glow.range = 4f;
+                glow.intensity = 2f;
+            }
 
             var worldItem = go.AddComponent<WorldItem>();
             worldItem.item = item;

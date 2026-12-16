@@ -3,7 +3,7 @@
 > **Survive · Craft · Build · Together**
 > Un RPG 3D en monde ouvert : tu commences sans pouvoir ni équipement. Tu fabriques tes outils, tes armes et ta base, tu explores des zones de plus en plus dangereuses, puis tu joues avec les autres (clans, duels…).
 
-Ce dossier contient **une base de projet Unity prête à l'emploi** :
+Ce dossier est **un projet Unity prêt à l'emploi** (Unity 6, URP) :
 
 - 44 scripts C# commentés en français (joueur, inventaire, objets, récolte, crafting, combat, IA, construction, marché, interface) ;
 - **phase 4 incluse** : faim, soif, endurance, cycle jour/nuit, coffres, sauvegarde JSON, durabilité des outils ;
@@ -22,22 +22,21 @@ Ce dossier contient **une base de projet Unity prête à l'emploi** :
    - Tu peux aussi utiliser **VS Code** (avec l'extension « Unity ») ou **JetBrains Rider**.
 3. Crée un compte Unity (gratuit, licence *Personal*).
 
-## 2. Créer le projet et importer le kit (≈ 10 min)
+## 2. Ouvrir le projet (≈ 5 min)
 
-1. Unity Hub > **Projects** > **New project** > modèle **Universal 3D** (URP), nom : `IMAGINE`.
-   > Crée-le dans un dossier **vide** (ex. `E:\UnityProjects\IMAGINE`), pas dans ce dossier-ci.
-2. Ferme Unity, puis copie le dossier **`Assets/_IMAGINE`** de ce kit dans le dossier `Assets` de ton nouveau projet.
-3. Rouvre le projet. Unity compile les scripts (barre de chargement en bas à droite).
-4. **Réglage obligatoire** — les scripts utilisent l'ancien système de touches (plus simple pour apprendre) :
-   `Edit > Project Settings > Player > Other Settings > Active Input Handling` → **Both**.
-   Unity va redémarrer.
-   > Si tu oublies cette étape, tu verras l'erreur `InvalidOperationException: You are trying to read Input using the UnityEngine.Input class…`.
+Ce dossier **est** un projet Unity complet (Unity **6000.0.40f1**, rendu **URP**) :
+
+1. Unity Hub > **Projects** > **Add** > **Add project from disk**, puis choisis ce dossier (celui qui contient `Assets`, `Packages` et `ProjectSettings`).
+2. Ouvre-le. La 1re ouverture prend quelques minutes (Unity importe les packages et crée le dossier `Library`).
+   > Si Unity Hub propose une autre version d'Unity, installe plutôt la **6000.0.40f1** (ou une 6000.0.x plus récente).
+
+Le réglage *Active Input Handling* est déjà sur **Both** (les scripts utilisent l'ancien système de touches, plus simple pour apprendre).
 
 ## 3. Lancer la scène de test (1 min)
 
-1. Menu en haut : **IMAGINE > 1. Créer les dossiers du projet**
-2. **IMAGINE > 2. Créer la scène de test**
-3. Appuie sur **Play ▶**. Clique dans la vue *Game* pour capturer la souris.
+1. Dans la fenêtre *Project* : ouvre **`Assets/_IMAGINE/Scenes/TestScene`** (double-clic).
+   > Elle est aussi accessible via le menu **IMAGINE > 3. Ouvrir la scène de test**. Pour la régénérer : **IMAGINE > 2. Créer la scène de test**.
+2. Appuie sur **Play ▶**. Clique dans la vue *Game* pour capturer la souris.
 
 ### Commandes
 
@@ -93,7 +92,8 @@ Assets/_IMAGINE/
 │   ├── Storage/       StorageChest                                    ← phase 4
 │   ├── Save/          SaveSystem, SaveData, ContentRegistry           ← phase 4
 │   ├── UI/            GameHUD (interface de prototype)
-│   ├── World/         TestSceneBuilder, GameContent, Visuals, DayNightCycle
+│   ├── World/         TestSceneBuilder, GameContent, Visuals, DayNightCycle, ModelFactory
+│   ├── Animation/     HumanoidRig, HumanoidAnimator, LegSwingAnimator   ← modèles simples animés
 │   └── Editor/        ImagineEditorMenu (menu IMAGINE)
 ├── ScriptableObjects/ Items/ Recipes/ Buildings/   ← tes futures fiches de données
 ├── Prefabs/           Player/ Monsters/ Buildings/ Items/ Environment/
@@ -118,8 +118,8 @@ Pourquoi un dossier `_IMAGINE` ? Le `_` le place en haut de la liste, et il sép
 
 | Problème | Solution |
 |---|---|
-| Erreur `InvalidOperationException … Input System package` | Voir l'étape 2.4 (*Active Input Handling* → *Both*) |
-| Les objets sont **roses** | Le projet n'est pas en URP ni en Built-in standard : crée le projet avec le modèle **Universal 3D** |
+| Erreur `InvalidOperationException … Input System package` | `Edit > Project Settings > Player > Other Settings > Active Input Handling` → **Both** (déjà réglé dans ce projet) |
+| Les objets sont **roses** | Vérifie `Edit > Project Settings > Graphics` : le pipeline doit être `PC_RPAsset` (dossier `Assets/Settings`) |
 | Le menu `IMAGINE` n'apparaît pas | Une erreur de compilation bloque tout : ouvre la **Console** (`Ctrl+Maj+C`) et lis la 1re erreur rouge |
 | La souris ne tourne pas la caméra | Clique dans la vue *Game* (Échap libère la souris) |
 | Le jeu est sombre | C'est peut-être la nuit (voir l'horloge en haut à gauche). Sinon, vérifie qu'il y a une *Directional Light* |

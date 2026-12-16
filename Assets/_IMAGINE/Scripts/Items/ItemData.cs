@@ -20,6 +20,20 @@ namespace Imagine
     }
 
     /// <summary>
+    /// Forme simple (faite de cubes, sphères, cylindres) utilisée pour montrer l'objet
+    /// au sol et en main, tant qu'il n'a pas de vrai modèle 3D. Voir ModelFactory.
+    /// </summary>
+    public enum ItemShape
+    {
+        Auto,       // choisie d'après la catégorie (outil, arme, armure...)
+        Cube,
+        Log, Rock, Ore, Ingot, Hide, Fang, Crystal, Coin,   // ressources
+        Potion, Bandage, Berries, Meat, Flask,              // consommables
+        Axe, Pickaxe, Sword, Dagger, Club,                  // outils et armes
+        Armor
+    }
+
+    /// <summary>
     /// Définition d'un objet du jeu (ScriptableObject).
     /// C'est une "fiche" partagée : 50 morceaux de bois dans l'inventaire pointent tous
     /// vers LA MÊME fiche "Bois". On ne duplique jamais ces données.
@@ -41,6 +55,13 @@ namespace Imagine
         [Min(0)] public int value = 1;
         [Tooltip("Couleur utilisée quand l'objet est posé au sol (prototype sans modèle 3D).")]
         public Color worldColor = Color.white;
+
+        [Header("Apparence")]
+        [Tooltip("Forme simple utilisée tant qu'il n'y a pas de vrai modèle 3D (Auto = d'après la catégorie).")]
+        public ItemShape shape = ItemShape.Auto;
+        [Tooltip("Vrai modèle 3D (optionnel) : remplace la forme simple, en main et au sol.\n" +
+                 "Pour un outil ou une arme : origine = point de prise en main, manche vers le haut (+Y).")]
+        public GameObject modelPrefab;
 
         [Header("Outil / Arme")]
         public ToolType toolType = ToolType.None;

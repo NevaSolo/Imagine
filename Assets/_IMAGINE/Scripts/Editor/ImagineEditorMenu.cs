@@ -41,16 +41,31 @@ namespace Imagine.EditorTools
                 !EditorUtility.DisplayDialog("IMAGINE", "La scène de test existe déjà. La remplacer ?", "Remplacer", "Annuler"))
                 return;
 
-            // Scène neuve avec la caméra et la lumière par défaut.
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-            new GameObject("Générateur de scène de test").AddComponent<TestSceneBuilder>();
-
-            EnsureFolder(Root + "/Scenes");
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            BuildTestScene();
 
             EditorUtility.DisplayDialog("IMAGINE",
                 "Scène de test créée !\n\n" + ScenePath + "\n\nAppuie sur Play (▶) en haut de l'écran pour jouer.",
                 "Super !");
+        }
+
+        /// <summary>
+        /// Crée la scène de test sans aucune boîte de dialogue, et l'ajoute aux scènes du build.
+        /// Utilisable en ligne de commande :
+        ///   Unity.exe -batchmode -projectPath . -executeMethod Imagine.EditorTools.ImagineEditorMenu.BuildTestScene -quit
+        /// </summary>
+        public static void BuildTestScene()
+        {
+            foreach (var folder in Folders) EnsureFolder(Root + "/" + folder);
+
+            // Scène neuve avec la caméra et la lumière par défaut.
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            new GameObject("Générateur de scène de test").AddComponent<TestSceneBuilder>();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+
+            // La scène de test devient la première scène du jeu (celle lancée dans un build).
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+            Debug.Log("[IMAGINE] Scène de test créée : " + ScenePath);
         }
 
         [MenuItem("IMAGINE/3. Ouvrir la scène de test", priority = 3)]

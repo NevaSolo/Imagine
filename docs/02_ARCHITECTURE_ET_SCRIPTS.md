@@ -17,7 +17,8 @@ Joueur (tag "Player", couche "Ignore Raycast")
 ├── CraftingSystem        ← recettes connues → fabriquer
 ├── BuildingSystem        ← mode construction
 ├── PlayerRespawn         ← mort → retour au village
-└── HeldItemVisual        ← affiche l'objet en main
+├── HeldItemVisual        ← affiche l'objet en main et l'armure
+└── Modèle (enfant)       ← HumanoidRig + HumanoidAnimator : le corps en formes simples
 ```
 
 Un **monstre** réutilise les mêmes briques : `CharacterController` + `Health` + `MonsterAI`.
@@ -70,6 +71,9 @@ Trois idées à retenir :
 | `Storage/StorageChest` | Coffre | réutiliser un composant (`Inventory`) sur un autre objet |
 | `Save/SaveSystem` | Sauvegarde JSON | `JsonUtility`, `File`, séparer données et objets Unity |
 | `Save/ContentRegistry` | id → objet | les dictionnaires (`Dictionary`) |
+| `World/ModelFactory` | Modèles simples (personnage, loup, golem, objets) | les hiérarchies de Transform et les **pivots** (articulations) |
+| `Animation/HumanoidAnimator` | Marche, saut, coup, mort du personnage | l'animation **procédurale** (`Mathf.Sin`, `Quaternion.Euler`, `LateUpdate`) |
+| `Animation/LegSwingAnimator` | Pattes et attaque des monstres | réutiliser une même idée avec des réglages différents |
 
 ---
 

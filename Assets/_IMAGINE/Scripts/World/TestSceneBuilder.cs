@@ -201,8 +201,18 @@ namespace Imagine
             Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(-0.8f, 1.15f, 0), Vector3.one * 0.3f, new Color(0.9f, 0.15f, 0.3f), false);
             Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(0.2f, 1.15f, 0), Vector3.one * 0.3f, Rock, false);
             Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(0.9f, 1.15f, 0), Vector3.one * 0.3f, new Color(1f, 0.83f, 0.25f), false);
-            // La marchande
-            Visuals.Primitive(PrimitiveType.Capsule, "Marchande", stall, new Vector3(0, 1f, -0.9f), new Vector3(0.6f, 0.9f, 0.6f), new Color(0.35f, 0.25f, 0.55f));
+            // La marchande, derrière son comptoir (elle respire et bouge un peu grâce à HumanoidAnimator).
+            HumanoidRig merchantRig = ModelFactory.BuildHumanoid(stall, new HumanoidLook
+            {
+                skin = new Color(0.8f, 0.6f, 0.45f),
+                shirt = new Color(0.45f, 0.28f, 0.6f),
+                pants = new Color(0.3f, 0.2f, 0.35f),
+                shoes = new Color(0.25f, 0.18f, 0.12f),
+                hair = new Color(0.55f, 0.35f, 0.15f),
+                dress = true,
+            });
+            merchantRig.transform.localPosition = new Vector3(0f, 0f, -0.9f);
+            merchantRig.gameObject.AddComponent<HumanoidAnimator>();
 
             var merchant = stall.gameObject.AddComponent<Merchant>();
             merchant.merchantName = "Marchande Elva";
@@ -610,13 +620,9 @@ namespace Imagine
             controller.radius = 0.35f;
             controller.center = new Vector3(0f, 0.9f, 0f);
 
-            // Visuel : une capsule + une visière pour voir où il regarde.
-            Visuals.Primitive(PrimitiveType.Capsule, "Corps", player.transform, new Vector3(0, 0.9f, 0), new Vector3(0.7f, 0.9f, 0.7f), new Color(0.25f, 0.45f, 0.75f), false);
-            Visuals.Primitive(PrimitiveType.Cube, "Visière", player.transform, new Vector3(0, 1.5f, 0.3f), new Vector3(0.45f, 0.12f, 0.12f), new Color(0.1f, 0.1f, 0.12f), false);
-            var shoulder = new GameObject("Épaule").transform;
-            shoulder.SetParent(player.transform, false);
-            shoulder.localPosition = new Vector3(0.42f, 1.25f, 0.1f);
-            var heldItem = Visuals.Primitive(PrimitiveType.Cube, "Objet en main", shoulder, new Vector3(0, 0, 0.45f), new Vector3(0.1f, 0.1f, 0.9f), Color.white, false);
+            // Visuel : un personnage fait de formes simples, animé (voir ModelFactory, HumanoidAnimator).
+            HumanoidRig rig = ModelFactory.BuildHumanoid(player.transform, new HumanoidLook());
+            rig.gameObject.AddComponent<HumanoidAnimator>();
 
             // Couche "Ignore Raycast" (n°2) : la caméra et la visée de construction passent à travers le joueur.
             Visuals.SetLayerRecursive(player, 2);
@@ -629,7 +635,7 @@ namespace Imagine
             var equipment = player.AddComponent<PlayerEquipment>();
             var movement = player.AddComponent<PlayerMovement>();
             player.AddComponent<PlayerInteractor>();
-            var combat = player.AddComponent<PlayerCombat>();
+            player.AddComponent<PlayerCombat>();
 
             var crafting = player.AddComponent<CraftingSystem>();
             crafting.knownRecipes.AddRange(Content.Recipes);
@@ -644,9 +650,7 @@ namespace Imagine
 
             var held = player.AddComponent<HeldItemVisual>();
             held.equipment = equipment;
-            held.combat = combat;
-            held.pivot = shoulder;
-            held.itemRenderer = heldItem.GetComponent<Renderer>();
+            held.rig = rig;
 
             // Caméra
             Camera cam = Camera.main;
@@ -692,17 +696,8 @@ namespace Imagine
             controller.radius = 0.45f;
             controller.center = new Vector3(0f, 0.6f, 0f);
 
-            Color fur = new Color(0.42f, 0.4f, 0.38f);
-            Transform t = wolf.transform;
-            Visuals.Primitive(PrimitiveType.Cube, "Corps", t, new Vector3(0, 0.75f, 0), new Vector3(0.7f, 0.6f, 1.4f), fur, false);
-            Visuals.Primitive(PrimitiveType.Cube, "Tête", t, new Vector3(0, 1f, 0.9f), new Vector3(0.45f, 0.45f, 0.6f), fur, false);
-            Visuals.Primitive(PrimitiveType.Cube, "Queue", t, new Vector3(0, 0.9f, -0.85f), new Vector3(0.15f, 0.15f, 0.5f), fur, false);
-            foreach (var x in new[] { -0.22f, 0.22f })
-            {
-                foreach (var z in new[] { -0.5f, 0.5f })
-                    Visuals.Primitive(PrimitiveType.Cube, "Patte", t, new Vector3(x, 0.25f, z), new Vector3(0.15f, 0.5f, 0.15f), fur, false);
-                Visuals.Primitive(PrimitiveType.Sphere, "Œil", t, new Vector3(x * 0.6f, 1.08f, 1.2f), Vector3.one * 0.08f, Color.red, false);
-            }
+            // Modèle simple avec pattes animées (voir ModelFactory, LegSwingAnimator).
+            ModelFactory.BuildWolf(wolf.transform, new Color(0.42f, 0.4f, 0.38f), Color.red);
 
             var health = wolf.AddComponent<Health>();
             health.SetMax(45f);
@@ -736,16 +731,8 @@ namespace Imagine
             controller.radius = 1.1f;
             controller.center = new Vector3(0f, 2.2f, 0f);
 
-            Color moss = new Color(0.36f, 0.42f, 0.34f);
-            Transform t = golem.transform;
-            Visuals.Primitive(PrimitiveType.Cube, "Torse", t, new Vector3(0, 2.5f, 0), new Vector3(2f, 2.2f, 1.4f), moss, false);
-            Visuals.Primitive(PrimitiveType.Cube, "Tête", t, new Vector3(0, 4.05f, 0.1f), new Vector3(1f, 0.9f, 1f), moss, false);
-            foreach (var x in new[] { -1f, 1f })
-            {
-                Visuals.Primitive(PrimitiveType.Cube, "Bras", t, new Vector3(x * 1.45f, 2.2f, 0), new Vector3(0.65f, 2.2f, 0.65f), AncientStone, false);
-                Visuals.Primitive(PrimitiveType.Cube, "Jambe", t, new Vector3(x * 0.55f, 0.7f, 0), new Vector3(0.75f, 1.4f, 0.75f), AncientStone, false);
-                Visuals.Primitive(PrimitiveType.Sphere, "Œil", t, new Vector3(x * 0.25f, 4.15f, 0.62f), Vector3.one * 0.18f, new Color(0.3f, 0.95f, 1f), false);
-            }
+            // Modèle simple : jambes et bras animés, bras levés pour frapper.
+            ModelFactory.BuildGolem(golem.transform, new Color(0.36f, 0.42f, 0.34f), AncientStone, new Color(0.3f, 0.95f, 1f));
 
             var health = golem.AddComponent<Health>();
             health.SetMax(500f);

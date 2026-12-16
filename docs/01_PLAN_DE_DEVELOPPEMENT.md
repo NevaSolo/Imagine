@@ -10,7 +10,9 @@ Le kit couvre déjà les phases 1 à 4 (version prototype). Les cases ☑ indiqu
 
 Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de base.
 
-- ☐ Installer Unity 6 LTS et lancer la scène de test du kit (voir README)
+- ☑ Installer Unity 6 LTS et lancer la scène de test du kit (voir README)
+- ☑ Le dépôt est un vrai projet Unity (Unity 6000.0.40f1, URP) qui s'ouvre directement dans Unity Hub
+- ☑ Claude connecté à l'éditeur : package `com.unity.pipeline` + serveur MCP `unity-editor-mcp`
 - ☐ Suivre le parcours gratuit **Unity Learn › Unity Essentials** (https://learn.unity.com)
 - ☐ Comprendre : *GameObject*, *Component*, *Transform*, *Prefab*, *Inspector*, *Hierarchy*, *Console*
 - ☐ Comprendre le cycle de vie d'un script : `Awake` → `Start` → `Update` (chaque image) → `OnDestroy`
@@ -21,6 +23,8 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☑ Déplacement 3e personne, course, saut, gravité — `PlayerMovement`
 - ☑ Caméra orbitale avec collisions — `PlayerCamera`
 - ☑ Points de vie, mort, réapparition — `Health`, `PlayerRespawn`
+- ☑ Personnage en formes simples (tête, buste, bras, jambes), animé par code : marche, course, saut, coup de hache / de poing, recul quand il est touché, dos voûté quand il est épuisé, chute à la mort — `ModelFactory`, `HumanoidRig`, `HumanoidAnimator`
+- ☑ L'objet en main et l'armure portée sont visibles sur le personnage — `HeldItemVisual`
 - ☐ **À toi** : importer un personnage réaliste + animations (voir doc 03) et un `Animator` (marche, course, attaque)
 - ☐ **À toi** : remplacer la caméra par **Cinemachine** (package officiel)
 
@@ -30,6 +34,8 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☑ Inventaire à cases et piles — `Inventory`
 - ☑ Ramasser / jeter — `WorldItem`, `PlayerInteractor`
 - ☑ Équipement main + armure — `PlayerEquipment`
+- ☑ Une forme simple pour chaque objet, au sol et en main (bûche, pierre, minerai, hache, pioche, épée, potion, baies, viande…) ; les objets uniques brillent — `ModelFactory`, `ItemData.shape`
+- ☑ Champ `modelPrefab` dans chaque objet : y glisser un vrai modèle 3D le remplace partout, sans toucher au code
 - ☐ **À toi** : créer tes objets en assets (`Create > IMAGINE > Objet`) avec des icônes
 - ☐ **À toi** : une vraie interface d'inventaire (glisser-déposer) avec **UI Toolkit** ou **uGUI**
 
@@ -40,7 +46,8 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☑ Attaque au corps à corps — `PlayerCombat`
 - ☑ Monstre avec IA (patrouille, poursuite, attaque, retour, butin, réapparition) — `MonsterAI`
 - ☑ Construction avec fantôme, grille, rotation, coût — `BuildingSystem`
-- ☑ Marché du village (achat/vente) — `Merchant`
+- ☑ Marché du village (achat/vente) — `Merchant` ; la marchande est un personnage animé
+- ☑ Loups et golem en formes simples, animés (pattes, queue, bras levés et morsure à l'attaque) — `LegSwingAnimator`
 - ☐ **À toi** : NavMesh pour que les monstres contournent les obstacles (doc 03)
 - ☐ **À toi** : esquive / roulade, blocage au bouclier, endurance
 - ☐ **À toi** : construction « par emboîtement » (les murs se collent aux sols) avec des points d'accroche

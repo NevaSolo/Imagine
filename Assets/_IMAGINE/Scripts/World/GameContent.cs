@@ -64,6 +64,15 @@ namespace Imagine
                            ItemCategory.Resource, new Color(0.3f, 0.9f, 1f), 40);
             Gold = Item("or", "Pièce d'or", "La monnaie du village.", ItemCategory.Currency, new Color(1f, 0.83f, 0.25f), 0, 9999);
 
+            // Formes simples utilisées au sol et en main (voir ModelFactory).
+            Wood.shape = ItemShape.Log;
+            Stone.shape = ItemShape.Rock;
+            IronOre.shape = ItemShape.Ore;
+            IronIngot.shape = ItemShape.Ingot;
+            Leather.shape = ItemShape.Hide;
+            Fang.shape = ItemShape.Fang;
+            Crystal.shape = ItemShape.Crystal;
+
             // Le dernier nombre = durabilité (nombre de coups avant de casser).
             StoneAxe = Tool("hache_pierre", "Hache en pierre", ToolType.Axe, 1, 9f, 1.8f, 0.7f, StoneColor, 8, 60);
             StonePickaxe = Tool("pioche_pierre", "Pioche en pierre", ToolType.Pickaxe, 1, 8f, 1.8f, 0.75f, StoneColor, 8, 60);
@@ -98,9 +107,17 @@ namespace Imagine
                               ItemCategory.Consumable, new Color(0.3f, 0.6f, 0.95f), 4, 10);
             WaterFlask.thirstRestore = 45f;
 
+            WoodenClub.shape = ItemShape.Club;
+            Bandage.shape = ItemShape.Bandage;
+            Berries.shape = ItemShape.Berries;
+            RawMeat.shape = ItemShape.Meat;
+            CookedMeat.shape = ItemShape.Meat;
+            WaterFlask.shape = ItemShape.Flask;
+
             // Armes uniques : incassables (maxDurability = 0), impossibles à fabriquer ou acheter.
             FenrirFang = Weapon("unique_croc_fenrir", "Croc de Fenrir", 38f, 2.1f, 0.4f, new Color(0.45f, 0.15f, 0.75f), 0, 0);
             FenrirFang.isUnique = true;
+            FenrirFang.shape = ItemShape.Dagger;
             FenrirFang.description = "Une dague taillée dans le croc du Loup d'Ombre. Frappe aussi vite que l'éclair.";
             FenrirFang.lore = "Fenrir ne chassait que les nuits sans lune. Celui qui porte son croc ne craint plus l'obscurité.";
 
