@@ -176,7 +176,11 @@ namespace Imagine
             var survival = player.GetComponent<SurvivalStats>();
             if (survival != null) survival.SetValues(p.hunger, p.thirst, p.stamina);
 
-            LoadInventory(player.GetComponent<Inventory>(), p.inventory);
+            // Pendant le chargement, on coupe la surveillance des objets uniques...
+            UniqueItemTracker.Suspended = true;
+            var identity = player.GetComponent<PlayerIdentity>();
+            var playerInventory = player.GetComponent<Inventory>();
+            LoadInventory(playerInventory, p.inventory);
 
             var equipment = player.GetComponent<PlayerEquipment>();
             if (equipment != null) equipment.RestoreEquipped(p.mainHandSlot, p.armorSlot);
@@ -196,9 +200,18 @@ namespace Imagine
                     }
                     GameObject go = building.SpawnPlayerBuilding(def, b.position, Quaternion.Euler(0f, b.rotationY, 0f));
                     var chest = go.GetComponent<StorageChest>();
-                    if (chest != null) LoadInventory(chest.Storage, b.storage);
+                    if (chest != null)
+                    {
+                        LoadInventory(chest.Storage, b.storage);
+                        if (identity != null) UniqueItemTracker.PurgeNotOwned(chest.Storage, identity.PlayerId);
+                    }
                 }
             }
+
+            // ...puis on retire les objets uniques dont ce joueur n'est pas le propriétaire officiel
+            // (ex : une vieille sauvegarde d'avant un duel perdu, ou un monde réinitialisé).
+            if (identity != null) UniqueItemTracker.PurgeNotOwned(playerInventory, identity.PlayerId);
+            UniqueItemTracker.Suspended = false;
 
             MessageLog.Add($"Partie chargée ({data.savedAt}).", MessageLog.Good);
             return true;

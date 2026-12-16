@@ -54,7 +54,8 @@ namespace Imagine
             return true;
         }
 
-        public bool CanSell(ItemData item) => item != null && item != currency && item.value > 0;
+        // Les objets uniques ne se vendent pas : ils sont trop précieux (et le marchand ne pourrait pas les revendre).
+        public bool CanSell(ItemData item) => item != null && item != currency && item.value > 0 && !item.isUnique;
 
         public int SellPrice(ItemData item) => Mathf.Max(1, Mathf.FloorToInt(item.value * sellRatio));
 

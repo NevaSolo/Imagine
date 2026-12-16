@@ -80,6 +80,19 @@ namespace Imagine.EditorTools
             }
         }
 
+        [MenuItem("IMAGINE/Sauvegarde/Réinitialiser le monde (monstres et objets uniques)", priority = 22)]
+        public static void ResetWorld()
+        {
+            if (!EditorUtility.DisplayDialog("IMAGINE",
+                    "Réinitialiser l'état du monde ?\n\nLes monstres uniques vaincus reviendront et les objets uniques " +
+                    "seront à nouveau libres (ceux présents dans les sauvegardes de joueurs seront retirés au chargement).\n\n" +
+                    WorldState.FilePath,
+                    "Réinitialiser", "Annuler"))
+                return;
+            WorldState.DeleteFile();
+            Debug.Log("[IMAGINE] État du monde réinitialisé.");
+        }
+
         [MenuItem("IMAGINE/Sauvegarde/Ouvrir le dossier des sauvegardes", priority = 21)]
         public static void OpenSaveFolder()
         {

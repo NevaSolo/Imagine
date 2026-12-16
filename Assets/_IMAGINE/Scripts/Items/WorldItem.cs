@@ -50,7 +50,7 @@ namespace Imagine
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = $"Objet au sol - {item.displayName}";
             go.transform.position = position;
-            go.transform.localScale = Vector3.one * 0.35f;
+            go.transform.localScale = Vector3.one * (item.isUnique ? 0.6f : 0.35f); // les objets uniques se voient de loin
             Visuals.SetColor(go.GetComponent<Renderer>(), item.worldColor);
 
             // Trigger : le joueur ne bute pas dessus, mais l'interacteur le détecte.

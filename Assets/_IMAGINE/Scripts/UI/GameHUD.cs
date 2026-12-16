@@ -293,6 +293,8 @@ namespace Imagine
 
                 float x = screen.x / scale, y = (Screen.height - screen.y) / scale;
                 string monsterName = monster.IsEnraged ? $"<color=#ff6060>{monster.displayName} (enragé)</color>" : monster.displayName;
+                var unique = monster.GetComponent<UniqueMonster>();
+                if (unique != null) monsterName = $"<color={UniqueColors.GoldHex}><b>★ {unique.title} ★</b></color>";
                 GUI.Label(new Rect(x - 110, y - 20, 220, 18), monsterName, centerStyle);
                 Bar(new Rect(x - 40, y, 80, 8), monster.HealthComponent.Normalized, new Color(0.9f, 0.25f, 0.2f));
             }
@@ -341,6 +343,8 @@ namespace Imagine
                 if (Event.current.shift) pendingActions.Add(() => DropSlot(index));
                 else pendingActions.Add(() => equipment.UseSlot(index));
             }, true);
+            GUILayout.Space(4);
+            GUILayout.Label(GUI.tooltip, richStyle); // description de l'objet survolé
             GUILayout.EndArea();
         }
 
@@ -357,24 +361,48 @@ namespace Imagine
                     if (index >= slots.Count) break;
 
                     InventorySlot slot = slots[index];
-                    string label = "";
+                    string label = "", tooltip = "";
                     if (!slot.IsEmpty)
                     {
+                        string name = slot.item.isUnique
+                            ? $"<color={UniqueColors.GoldHex}>★ {slot.item.displayName}</color>"
+                            : slot.item.displayName;
                         label = slot.item.HasDurability
-                            ? $"{slot.item.displayName}\n{DurabilityText(slot)}"
-                            : $"{slot.item.displayName}\n<b>x{slot.amount}</b>";
+                            ? $"{name}\n{DurabilityText(slot)}"
+                            : $"{name}\n<b>x{slot.amount}</b>";
                         if (showEquipped && equipment.IsEquippedSlot(index)) label += "\n<color=#7dff7d>[équipé]</color>";
+                        tooltip = ItemTooltip(slot.item);
                     }
 
-                    if (GUILayout.Button(label, slotStyle, GUILayout.Width(84), GUILayout.Height(66)) && !slot.IsEmpty)
+                    if (GUILayout.Button(new GUIContent(label, tooltip), slotStyle, GUILayout.Width(84), GUILayout.Height(66)) && !slot.IsEmpty)
                         onClick(index);
                 }
                 GUILayout.EndHorizontal();
             }
         }
 
+        private static string ItemTooltip(ItemData item)
+        {
+            string text = $"<b>{item.displayName}</b> — {item.description}";
+            if (item.isUnique)
+            {
+                text = $"<color={UniqueColors.GoldHex}><b>★ {item.displayName}</b> — OBJET UNIQUE : un seul exemplaire au monde. " +
+                       "Ne peut être ni vendu, ni jeté.</color>";
+                if (!string.IsNullOrEmpty(item.lore)) text += $"\n<i>{item.lore}</i>";
+                var record = WorldState.GetUniqueItem(item.id);
+                if (record != null) text += $"\nObtenu pour la première fois par {record.firstObtainedBy} ({record.firstObtainedAt}).";
+            }
+            return text;
+        }
+
         private void DropSlot(int index)
         {
+            var slot = inventory.Slots[index];
+            if (!slot.IsEmpty && slot.item.isUnique)
+            {
+                MessageLog.Add("Un objet unique ne peut pas être jeté. Rangez-le dans un coffre si besoin.", MessageLog.Warning);
+                return;
+            }
             InventorySlot taken = inventory.TakeSlot(index);
             if (taken == null) return;
             Vector3 pos = player.transform.position + player.transform.forward * 1.2f + Vector3.up * 0.4f;
@@ -505,6 +533,7 @@ namespace Imagine
             DrawGrid(chest.Storage, 4, index => pendingActions.Add(() => chest.Storage.TransferSlotTo(index, inventory)), false);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
+            GUILayout.Label(GUI.tooltip, richStyle);
 
             GUILayout.EndArea();
         }

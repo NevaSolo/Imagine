@@ -5,8 +5,9 @@
 
 Ce dossier contient **une base de projet Unity prête à l'emploi** :
 
-- 39 scripts C# commentés en français (joueur, inventaire, objets, récolte, crafting, combat, IA, construction, marché, interface) ;
+- 44 scripts C# commentés en français (joueur, inventaire, objets, récolte, crafting, combat, IA, construction, marché, interface) ;
 - **phase 4 incluse** : faim, soif, endurance, cycle jour/nuit, coffres, sauvegarde JSON, durabilité des outils ;
+- **monstres uniques** qui ne réapparaissent jamais une fois vaincus, et **armes uniques** (un seul exemplaire au monde) ;
 - **une scène de test jouable sans aucun modèle 3D** : elle se génère toute seule quand tu appuies sur Play (village, forêt, carrière, ruines, loups, golem) ;
 - un menu `IMAGINE` dans Unity pour créer les dossiers et la scène en un clic ;
 - la documentation pour la suite, dans [docs/](docs/).
@@ -67,7 +68,8 @@ Ce dossier contient **une base de projet Unity prête à l'emploi** :
 8. **Survivre** : la faim et la soif baissent. Cueille des **baies** (`E` sur les buissons), cuis la **viande** de loup au **feu de camp** (`C` à côté du feu), bois au **puits** ou à l'**étang**. Courir, sauter et frapper consomment de l'**endurance**.
 9. **Stocker** : construis un **coffre** (`B`) pour ranger tes ressources. Attention, tes outils **s'usent** et finissent par casser.
 10. **La nuit** : toutes les 12 minutes, une nuit tombe et les monstres deviennent **enragés** (plus rapides, plus forts, voient plus loin).
-11. **Le défi** : les **ruines au nord** cachent des cristaux rares… gardés par un **Golem ancien** (500 PV, 35 dégâts). N'y va pas sans épée en fer, armure et potions !
+11. **Les légendes** : certaines nuits, **Fenrir** rôde dans la forêt… et un autel oublié dort quelque part au sud-ouest. Ces monstres uniques ne meurent qu'une fois et laissent une **arme unique au monde**. Voir [docs/04](docs/04_MONSTRES_ET_OBJETS_UNIQUES.md).
+12. **Le défi** : les **ruines au nord** cachent des cristaux rares… gardés par un **Golem ancien** (500 PV, 35 dégâts). N'y va pas sans épée en fer, armure et potions !
 
 ---
 
@@ -110,6 +112,7 @@ Pourquoi un dossier `_IMAGINE` ? Le `_` le place en haut de la liste, et il sép
 | [docs/01_PLAN_DE_DEVELOPPEMENT.md](docs/01_PLAN_DE_DEVELOPPEMENT.md) | Le plan étape par étape, du prototype au multijoueur |
 | [docs/02_ARCHITECTURE_ET_SCRIPTS.md](docs/02_ARCHITECTURE_ET_SCRIPTS.md) | Comment les scripts fonctionnent ensemble + ajouter un objet, une recette, un monstre, un bâtiment |
 | [docs/03_SUITE_DU_DEVELOPPEMENT.md](docs/03_SUITE_DU_DEVELOPPEMENT.md) | Conseils : graphismes réalistes, sauvegarde, multijoueur, clans, PvP, organisation |
+| [docs/04_MONSTRES_ET_OBJETS_UNIQUES.md](docs/04_MONSTRES_ET_OBJETS_UNIQUES.md) | Monstres légendaires, événements uniques, armes uniques au monde |
 
 ## 6. Si quelque chose ne marche pas
 

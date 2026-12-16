@@ -59,6 +59,13 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☐ **À toi** : plusieurs emplacements de sauvegarde, menu « Continuer / Nouvelle partie »
 - ☐ **À toi** : sauvegarder aussi les ressources récoltées et les objets au sol
 
+## Bonus — Monstres et objets uniques (fourni)
+
+- ☑ Monstres uniques qui ne réapparaissent jamais une fois vaincus — `UniqueMonster`
+- ☑ Événements uniques pour les faire apparaître : nuits rares, autel caché avec offrande — `UniqueMonsterEvent`
+- ☑ Armes uniques (un seul exemplaire au monde), protégées contre la duplication — `WorldState`, `UniqueItemTracker`
+- ☐ **À toi** : d'autres légendes (voir les idées dans [04_MONSTRES_ET_OBJETS_UNIQUES.md](04_MONSTRES_ET_OBJETS_UNIQUES.md))
+
 ## Phase 5 — Le monde (en continu)
 
 - ☐ Remplacer le sol plat par un **Terrain** Unity (montagnes, rivières, sentiers)

@@ -65,6 +65,12 @@ namespace Imagine
         [Tooltip("Points de soif rendus (phase 4).")]
         [Min(0)] public float thirstRestore = 0f;
 
+        [Header("Objet unique (légendaire)")]
+        [Tooltip("Un seul exemplaire dans tout le monde / serveur. Ne peut être ni vendu, ni jeté, ni fabriqué.")]
+        public bool isUnique = false;
+        [Tooltip("Petite histoire de l'objet, affichée dans l'inventaire.")]
+        [TextArea] public string lore;
+
         public bool IsEquippable =>
             category == ItemCategory.Tool || category == ItemCategory.Weapon || category == ItemCategory.Armor;
 

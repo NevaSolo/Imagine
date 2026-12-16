@@ -67,6 +67,10 @@ namespace Imagine
             CreateMonsters();
             CreateHUD();
             CreateManagers();
+            CreateUniqueEvents();
+
+            // Objets uniques restés au sol lors d'une partie précédente : ils reviennent à leur place.
+            WorldState.RespawnGroundItems();
 
             MessageLog.Add("Bienvenue dans IMAGINE ! Vous n'avez rien... pour l'instant.", new Color(1f, 0.9f, 0.6f));
             MessageLog.Add("1) Ramassez du bois et des pierres au sol avec [E].");
@@ -448,6 +452,144 @@ namespace Imagine
             component.berryVisuals = berries;
         }
 
+        // ------------------------------------------------------------------ Monstres uniques & événements
+
+        private void CreateUniqueEvents()
+        {
+            var root = new GameObject("Événements uniques").transform;
+            root.SetParent(world, false);
+            var templates = new GameObject("Modèles de monstres uniques (cachés)").transform;
+            templates.SetParent(root, false);
+
+            // ── 1) FENRIR, le Loup d'Ombre : apparaît certaines nuits, quelque part dans la forêt.
+            if (!WorldState.IsMonsterDefeated("fenrir"))
+            {
+                MonsterAI fenrir = Wolf(templates, Vector3.zero);
+                fenrir.gameObject.name = "Modèle - Fenrir";
+                fenrir.transform.localScale = Vector3.one * 1.8f;
+                Recolor(fenrir.gameObject, new Color(0.08f, 0.07f, 0.12f), new Color(0.7f, 0.3f, 1f));
+                fenrir.GetComponent<Health>().SetMax(450f);
+                fenrir.displayName = "Fenrir";
+                fenrir.barHeight = 3.2f;
+                fenrir.chaseSpeed = 6.8f;          // presque aussi rapide qu'un joueur qui court
+                fenrir.detectionRadius = 22f;
+                fenrir.attackRange = 2.8f;
+                fenrir.attackDamage = 22f;
+                fenrir.attackCooldown = 1.1f;
+                fenrir.leashRadius = 60f;
+                fenrir.nightDamageMultiplier = 1.2f;
+                fenrir.loot.Clear();
+                fenrir.loot.Add(new MonsterAI.LootEntry { item = Content.Gold, min = 150, max = 200, chance = 1f });
+                fenrir.loot.Add(new MonsterAI.LootEntry { item = Content.Leather, min = 8, max = 10, chance = 1f });
+
+                var unique = fenrir.gameObject.AddComponent<UniqueMonster>();
+                unique.uniqueId = "fenrir";
+                unique.title = "Fenrir, le Loup d'Ombre";
+                unique.uniqueReward = Content.FenrirFang;
+                fenrir.gameObject.SetActive(false); // c'est un MODÈLE : l'événement le fait apparaître
+
+                var nightEvent = new GameObject("Événement - Nuit de Fenrir").AddComponent<UniqueMonsterEvent>();
+                nightEvent.transform.SetParent(root, false);
+                nightEvent.uniqueMonsterId = "fenrir";
+                nightEvent.monsterTemplate = fenrir.gameObject;
+                nightEvent.trigger = UniqueMonsterEvent.Trigger.Night;
+                nightEvent.firstDay = 2;
+                nightEvent.chancePerNight = 0.35f;
+                nightEvent.appearMessage = "Un hurlement glacé déchire la nuit... Fenrir, le Loup d'Ombre, rôde quelque part dans la forêt.";
+                nightEvent.dawnMessage = "Avec l'aube, l'ombre de Fenrir se dissipe... Reviendra-t-il une autre nuit ?";
+                // Plusieurs cachettes possibles au fond de la forêt : il faut le chercher.
+                nightEvent.spawnPositions.Add(ForestCenter + new Vector3(18f, 0f, 16f));
+                nightEvent.spawnPositions.Add(ForestCenter + new Vector3(20f, 0f, -14f));
+                nightEvent.spawnPositions.Add(ForestCenter + new Vector3(-4f, 0f, 22f));
+                nightEvent.spawnPositions.Add(ForestCenter + new Vector3(10f, 0f, 2f));
+            }
+
+            // ── 2) Le GARDIEN DE CRISTAL : dort sous un autel caché, très loin, au sud-ouest.
+            //    On ne le réveille qu'avec une offrande de 3 cristaux anciens (pris près du Golem).
+            var altarPos = new Vector3(-118f, 0f, -112f);
+            HiddenAltar(root, altarPos); // l'autel porte l'événement (altarEvents)
+            if (!WorldState.IsMonsterDefeated("gardien_cristal"))
+            {
+                MonsterAI guardian = Golem(templates, Vector3.zero);
+                guardian.gameObject.name = "Modèle - Gardien de Cristal";
+                guardian.transform.localScale = Vector3.one * 1.3f;
+                Recolor(guardian.gameObject, new Color(0.35f, 0.85f, 0.95f), Color.white);
+                guardian.GetComponent<Health>().SetMax(1400f);
+                guardian.displayName = "Gardien de Cristal";
+                guardian.barHeight = 6.5f;
+                guardian.chaseSpeed = 3.6f;
+                guardian.detectionRadius = 25f;
+                guardian.attackRange = 4f;
+                guardian.attackDamage = 45f;
+                guardian.attackCooldown = 2f;
+                guardian.leashRadius = 35f;
+                guardian.loot.Clear();
+                guardian.loot.Add(new MonsterAI.LootEntry { item = Content.Gold, min = 300, max = 400, chance = 1f });
+                guardian.loot.Add(new MonsterAI.LootEntry { item = Content.Crystal, min = 5, max = 8, chance = 1f });
+
+                var unique = guardian.gameObject.AddComponent<UniqueMonster>();
+                unique.uniqueId = "gardien_cristal";
+                unique.title = "Le Gardien de Cristal";
+                unique.uniqueReward = Content.GuardianBlade;
+                guardian.gameObject.SetActive(false);
+
+                altarEvents.monsterTemplate = guardian.gameObject;
+            }
+        }
+
+        private UniqueMonsterEvent altarEvents;
+
+        /// <summary>Autel caché derrière un cercle de rochers, sans chemin pour y mener.</summary>
+        private void HiddenAltar(Transform parent, Vector3 position)
+        {
+            var area = new GameObject("Autel oublié").transform;
+            area.SetParent(parent, false);
+            area.position = position;
+
+            Patch("Terre sombre", position, 34f, new Color(0.18f, 0.2f, 0.17f));
+
+            // Cercle de gros rochers avec une seule ouverture étroite (au nord-est).
+            for (int i = 0; i < 16; i++)
+            {
+                if (i == 2) continue; // l'ouverture
+                float angle = i * 22.5f * Mathf.Deg2Rad;
+                Vector3 pos = position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 14f;
+                var rock = Visuals.Primitive(PrimitiveType.Cube, "Rocher", area, Vector3.zero,
+                                             new Vector3(Random.Range(5f, 7f), Random.Range(5f, 8f), Random.Range(4f, 6f)), Rock);
+                rock.transform.position = pos + Vector3.up * 2.5f;
+                rock.transform.rotation = Quaternion.Euler(Random.Range(-6f, 6f), angle * Mathf.Rad2Deg + 90f, Random.Range(-6f, 6f));
+            }
+
+            // L'autel
+            var altar = new GameObject("Autel").transform;
+            altar.SetParent(area, false);
+            altar.position = position;
+            Color dark = new Color(0.2f, 0.22f, 0.26f);
+            Visuals.Primitive(PrimitiveType.Cube, "Socle", altar, new Vector3(0, 0.4f, 0), new Vector3(3f, 0.8f, 2f), dark);
+            Visuals.Primitive(PrimitiveType.Cube, "Table", altar, new Vector3(0, 1.1f, 0), new Vector3(2.2f, 0.6f, 1.2f), AncientStone);
+            for (int i = 0; i < 3; i++)
+                Visuals.Primitive(PrimitiveType.Cube, "Emplacement", altar, new Vector3(-0.7f + i * 0.7f, 1.45f, 0),
+                                  new Vector3(0.2f, 0.1f, 0.2f), new Color(0.3f, 0.9f, 1f), false);
+            foreach (var x in new[] { -2.5f, 2.5f })
+                foreach (var z in new[] { -2f, 2f })
+                    Visuals.Primitive(PrimitiveType.Cube, "Obélisque", altar, new Vector3(x, 2f, z), new Vector3(0.6f, 4f, 0.6f), dark);
+
+            altarEvents = altar.gameObject.AddComponent<UniqueMonsterEvent>();
+            altarEvents.uniqueMonsterId = "gardien_cristal";
+            altarEvents.trigger = UniqueMonsterEvent.Trigger.Offering;
+            altarEvents.altarName = "Autel oublié";
+            altarEvents.offering.Add(new ItemAmount(Content.Crystal, 3));
+            altarEvents.appearMessage = "La terre tremble... Le Gardien de Cristal s'éveille de son sommeil millénaire !";
+            altarEvents.spawnPositions.Add(position + new Vector3(0f, 0f, 7f));
+        }
+
+        /// <summary>Repeint un monstre : les yeux d'une couleur, le reste d'une autre.</summary>
+        private static void Recolor(GameObject monster, Color body, Color eyes)
+        {
+            foreach (var r in monster.GetComponentsInChildren<Renderer>(true))
+                Visuals.SetColor(r, r.gameObject.name == "Œil" ? eyes : body);
+        }
+
         private void CreateManagers()
         {
             // Cycle jour/nuit et sauvegarde : des "gestionnaires" globaux, sur leurs propres objets.
@@ -481,6 +623,7 @@ namespace Imagine
 
             var health = player.AddComponent<Health>();
             health.SetMax(100f);
+            player.AddComponent<PlayerIdentity>().playerName = "NevaSolo";
             player.AddComponent<SurvivalStats>();
             player.AddComponent<Inventory>();
             var equipment = player.AddComponent<PlayerEquipment>();
@@ -493,6 +636,8 @@ namespace Imagine
 
             var building = player.AddComponent<BuildingSystem>();
             building.buildings.AddRange(Content.Buildings);
+
+            player.AddComponent<UniqueItemTracker>();
 
             var respawn = player.AddComponent<PlayerRespawn>();
             respawn.spawnPoint = PlayerSpawn;

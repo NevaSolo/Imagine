@@ -56,6 +56,8 @@ namespace Imagine
 
         [Header("Mort")]
         public float respawnTime = 45f;
+        [Tooltip("Décoché = le monstre disparaît pour toujours à sa mort (monstres uniques).")]
+        public bool respawns = true;
         public List<LootEntry> loot = new List<LootEntry>();
 
         /// <summary>Tous les monstres de la scène (utilisé par l'interface pour les barres de vie).</summary>
@@ -64,6 +66,13 @@ namespace Imagine
         public State CurrentState { get; private set; } = State.Idle;
         public Health HealthComponent { get; private set; }
         public bool IsDead => CurrentState == State.Dead;
+        public bool IsInCombat => CurrentState == State.Chase || CurrentState == State.Attack;
+
+        /// <summary>Le dernier à l'avoir frappé (pour savoir QUI l'a vaincu).</summary>
+        public GameObject LastAttacker { get; private set; }
+
+        /// <summary>Appelé à la mort, avec le vainqueur (peut être null).</summary>
+        public event Action<GameObject> OnKilled;
 
         /// <summary>Le monstre est-il "enragé" par la nuit ?</summary>
         public bool IsEnraged => DayNightCycle.NightFactor > 0.5f;
@@ -214,6 +223,7 @@ namespace Imagine
 
         private void OnHurt(float amount, GameObject source)
         {
+            if (source != null) LastAttacker = source;
             // Un monstre frappé riposte même s'il n'avait pas vu le joueur.
             if (CurrentState == State.Idle || CurrentState == State.Wander) CurrentState = State.Chase;
             StartCoroutine(Punch(0.88f));
@@ -224,7 +234,18 @@ namespace Imagine
             CurrentState = State.Dead;
             MessageLog.Add($"{displayName} vaincu !", MessageLog.Good);
             DropLoot();
-            StartCoroutine(RespawnRoutine());
+            OnKilled?.Invoke(LastAttacker);
+
+            if (respawns) StartCoroutine(RespawnRoutine());
+            else StartCoroutine(VanishRoutine());
+        }
+
+        /// <summary>Mort définitive : le corps disparaît puis l'objet est détruit.</summary>
+        private IEnumerator VanishRoutine()
+        {
+            SetVisible(false);
+            yield return new WaitForSeconds(1f);
+            Destroy(gameObject);
         }
 
         private void DropLoot()

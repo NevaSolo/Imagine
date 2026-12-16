@@ -21,6 +21,8 @@ namespace Imagine
         public ItemData LeatherArmor, Bandage, HealingPotion;
         // Nourriture & boisson (phase 4)
         public ItemData Berries, RawMeat, CookedMeat, WaterFlask;
+        // Armes UNIQUES (un seul exemplaire au monde)
+        public ItemData FenrirFang, GuardianBlade;
 
         // Bâtiments
         public BuildingData WoodFloor, WoodWall, Campfire, Workbench, Forge, Chest;
@@ -57,7 +59,8 @@ namespace Imagine
             IronIngot = Item("lingot_fer", "Lingot de fer", "Fondu à la forge.", ItemCategory.Resource, IronColor, 15);
             Leather = Item("cuir", "Cuir", "Récupéré sur les loups.", ItemCategory.Resource, new Color(0.45f, 0.3f, 0.2f), 5);
             Fang = Item("croc", "Croc de loup", "Un trophée. Utile pour l'armure.", ItemCategory.Resource, new Color(0.95f, 0.93f, 0.85f), 4);
-            Crystal = Item("cristal", "Cristal ancien", "Ressource rare gardée par le Golem. Pioche en fer requise.",
+            Crystal = Item("cristal", "Cristal ancien", "Ressource rare gardée par le Golem. Pioche en fer requise. Les anciens racontent qu'un autel, " +
+                           "caché tout au sud-ouest au-delà des rochers, en réclame trois...",
                            ItemCategory.Resource, new Color(0.3f, 0.9f, 1f), 40);
             Gold = Item("or", "Pièce d'or", "La monnaie du village.", ItemCategory.Currency, new Color(1f, 0.83f, 0.25f), 0, 9999);
 
@@ -94,6 +97,17 @@ namespace Imagine
             WaterFlask = Item("gourde_eau", "Gourde d'eau", "De l'eau pour la route.",
                               ItemCategory.Consumable, new Color(0.3f, 0.6f, 0.95f), 4, 10);
             WaterFlask.thirstRestore = 45f;
+
+            // Armes uniques : incassables (maxDurability = 0), impossibles à fabriquer ou acheter.
+            FenrirFang = Weapon("unique_croc_fenrir", "Croc de Fenrir", 38f, 2.1f, 0.4f, new Color(0.45f, 0.15f, 0.75f), 0, 0);
+            FenrirFang.isUnique = true;
+            FenrirFang.description = "Une dague taillée dans le croc du Loup d'Ombre. Frappe aussi vite que l'éclair.";
+            FenrirFang.lore = "Fenrir ne chassait que les nuits sans lune. Celui qui porte son croc ne craint plus l'obscurité.";
+
+            GuardianBlade = Weapon("unique_lame_gardien", "Lame du Gardien de Cristal", 65f, 2.7f, 0.75f, new Color(0.35f, 0.95f, 1f), 0, 0);
+            GuardianBlade.isUnique = true;
+            GuardianBlade.description = "Une épée de cristal vivant, arrachée au Gardien de l'autel oublié.";
+            GuardianBlade.lore = "Forgée avant le village, avant les rois. Elle ne choisit qu'un seul porteur.";
         }
 
         private ItemData Item(string id, string name, string description, ItemCategory category,
