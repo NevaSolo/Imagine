@@ -37,6 +37,11 @@ namespace Imagine
         public float wellFedRegen = 0.5f;
         [Range(0f, 1f)] public float wellFedThreshold = 0.75f;
 
+        // Multiplicateurs temporaires (bonus de l'auberge : voir PlayerBuffs). 1 = normal.
+        [System.NonSerialized] public float hungerMultiplier = 1f;
+        [System.NonSerialized] public float thirstMultiplier = 1f;
+        [System.NonSerialized] public float staminaRegenMultiplier = 1f;
+
         public float Hunger { get; private set; }
         public float Thirst { get; private set; }
         public float Stamina { get; private set; }
@@ -62,8 +67,8 @@ namespace Imagine
             float dt = Time.deltaTime;
             float effort = IsSprinting ? 1.5f : 1f;
 
-            Hunger = Mathf.Max(0f, Hunger - hungerDecay * effort * dt);
-            Thirst = Mathf.Max(0f, Thirst - thirstDecay * effort * dt);
+            Hunger = Mathf.Max(0f, Hunger - hungerDecay * hungerMultiplier * effort * dt);
+            Thirst = Mathf.Max(0f, Thirst - thirstDecay * thirstMultiplier * effort * dt);
 
             // Conséquences sur la vie
             int starving = (Hunger <= 0f ? 1 : 0) + (Thirst <= 0f ? 1 : 0);
@@ -73,7 +78,7 @@ namespace Imagine
 
             // Endurance
             if (Time.time - lastStaminaUse > staminaRegenDelay)
-                Stamina = Mathf.Min(maxStamina, Stamina + staminaRegen * dt);
+                Stamina = Mathf.Min(maxStamina, Stamina + staminaRegen * staminaRegenMultiplier * dt);
             if (IsExhausted && Stamina >= maxStamina * 0.25f) IsExhausted = false;
 
             Warnings();

@@ -17,14 +17,14 @@ namespace Imagine
 
         // ------------------------------------------------------------------ Accueil
 
-        public static string Greet(MerchantBrain m, string playerName, float trust, string playerRaceId)
+        public static string Greet(VillagerBrain m, string playerName, float trust, string playerRaceId)
         {
             bool evening = NPCAgent.Hour >= 18f;
             string hello = evening ? "Bonsoir" : "Bonjour";
 
             if (trust <= -0.2f)
                 return Pick($"Hmm. {playerName}... Je t'ai à l'œil.",
-                            "Toi. Pas d'histoires près de mon étal, compris ?",
+                            "Toi. Pas d'histoires ici, compris ?",
                             "Encore toi... Paye d'abord, on discutera après.");
             if (trust >= 0.35f)
                 return Pick($"Ah, {playerName} ! Mon client préféré !",
@@ -36,11 +36,34 @@ namespace Imagine
             if (playerRaceId == "orc" && Random.value < 0.5f)
                 return Pick("Un Orc... Bon. Tant que tu payes, tout va bien.",
                             "Doucement avec mes caisses, l'ami. Elles sont fragiles.");
-            return Pick($"{hello}, voyageur !",
-                        "Bienvenue au marché !",
-                        "Approche, approche ! J'ai de tout... ou presque.",
-                        $"{hello} ! Belle journée pour faire des affaires.");
+            return m.WelcomeLine(hello); // chaque métier a sa façon d'accueillir
         }
+
+        // ------------------------------------------------------------------ Réputation, clans, fête (voir l'Ancien)
+
+        public static string VillageDistrust(string playerName) =>
+            Pick($"{playerName}... Tout le village parle de toi. Et pas en bien.",
+                 "On m'a prévenu à ton sujet. Fais vite, et pas d'histoires.",
+                 "Hmm. L'Ancien dit qu'on ne peut pas te faire confiance. Je le crois.");
+
+        public static string ClanGreet(string playerName, string clanName) =>
+            Pick($"Salut à toi, {playerName} du clan « {clanName} » !",
+                 $"Tiens, quelqu'un de « {clanName} ». Bienvenue.",
+                 $"Le clan « {clanName} » ! L'Ancien m'en a parlé.");
+
+        public static string HeroGreet(string playerName) =>
+            Pick($"{playerName} ! Le héros de la vallée en personne !",
+                 "C'est un honneur. Tout le village te doit beaucoup.",
+                 $"Regardez qui voilà... {playerName} ! Les enfants parlent de toi tous les soirs.");
+
+        public static string FestivalGreet() =>
+            Pick("Bonne fête ! Tout est moins cher aujourd'hui, profites-en !",
+                 "C'est jour de fête ! Ce soir, tout le monde au feu de camp !",
+                 "Tu as vu le concours de tir ? Rurik est imbattable... soi-disant.");
+
+        public static string FestivalTalk() =>
+            Pick("À la santé du village !", "Encore une chanson !", "Aldric, une histoire !",
+                 "Ah, la fête... On oublie les loups le temps d'une soirée.", "Qui a gagné le concours, cette fois ?");
 
         public static string Farewell(string playerName, float trust) =>
             trust >= 0.35f
@@ -98,7 +121,7 @@ namespace Imagine
         public static string Closing() => Pick("Fermeture ! À demain !", "C'est fini pour aujourd'hui. Revenez demain !");
         public static string GoodNight() => Pick("Bonne nuit !", "Allez, au lit...", "Il est tard, je rentre.");
         public static string Night() => Pick("Il est tard ! Reviens demain matin.", "Le marché est fermé la nuit. Reviens demain !");
-        public static string Recovered(string e) => Pick("Je me sens mieux. Le marché va rouvrir !", $"Remis{e} sur pied ! Merci de votre patience.");
+        public static string Recovered(string e) => Pick("Je me sens mieux. Je reprends le travail !", $"Remis{e} sur pied ! Merci de votre patience.");
 
         // ------------------------------------------------------------------ Voyage
 
@@ -124,9 +147,41 @@ namespace Imagine
 
         public static string Hide() => Pick("Un monstre ! Tous aux abris !", "Attention ! Je ferme et je rentre !");
 
+        public static string TripCancelled() =>
+            Pick("Finalement, je ne pars plus : on m'a apporté ce qu'il me fallait. Merci !",
+                 "Plus besoin de voyager aujourd'hui, j'ai tout ce qu'il faut.");
+
+        public static string DefendVillage() =>
+            Pick("Pas dans mon village, sale bête !", "Recule ! Tu vas goûter à mon marteau !", "Tous derrière moi !");
+
+        public static string DefendVictory() =>
+            Pick("Et ne reviens pas !", "Voilà qui est réglé.", "Ouf... Il ne fera plus de mal à personne.");
+
         // ------------------------------------------------------------------ Rumeurs
 
-        public static string Rumor(MerchantBrain m)
+        /// <summary>Ce qu'un villageois dit à son voisin de table, le soir à l'auberge.</summary>
+        public static string TavernTalk(VillagerBrain m, NPCAgent other)
+        {
+            string name = other.npcName;
+            var options = new List<string>
+            {
+                $"Dis donc, {name}, tu as vu le temps qu'il fait ?",
+                $"À ta santé, {name} !",
+                $"{name}, raconte-moi encore ta rencontre avec ce loup !",
+                $"La cuisine de {Inn.Instance?.KeeperName ?? "l'aubergiste"}, il n'y a rien de meilleur au monde.",
+            };
+            if (other is VillagerBrain v)
+            {
+                if (v.PlannedDestinationName != null) options.Add($"Alors {name}, tu pars vers {v.PlannedDestinationName} demain ? Sois prudent{v.E}.");
+                if (v.Injured) options.Add($"Ça va mieux, {name} ? Tu nous as fait peur.");
+                if (v.role != m.role) options.Add($"Et le travail, {name} ? Toujours autant de clients ?");
+            }
+            if (m.PlannedDestinationName != null) options.Add($"Je pars vers {m.PlannedDestinationName} demain. Tu me gardes une place ici à mon retour ?");
+            if (WorldState.DefeatedMonsters.Count > 0) options.Add(Rumor(m));
+            return options[Random.Range(0, options.Count)];
+        }
+
+        public static string Rumor(VillagerBrain m)
         {
             var options = new List<string>();
 

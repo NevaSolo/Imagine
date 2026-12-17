@@ -6,17 +6,20 @@ namespace Imagine
     /// <summary>
     /// ÉVÉNEMENT UNIQUE : la seule façon de faire apparaître un monstre unique.
     ///
-    /// Deux déclencheurs possibles :
+    /// Trois déclencheurs possibles :
     ///   • Night    : certaines nuits seulement (à partir du jour X, avec une probabilité par nuit),
     ///                le monstre apparaît à un endroit choisi au hasard parmi plusieurs.
     ///                Au lever du soleil, s'il n'est pas en combat, il s'évanouit... jusqu'à une autre nuit.
     ///   • Offering : un autel caché ; il faut apporter une offrande (objets rares) et appuyer sur [E].
+    ///                (Le mur de toiles de la Reine Tisseuse est une « offrande » : une torche pour le brûler.)
+    ///   • Trail    : une piste ; après N bêtes d'une espèce abattues (par n'importe qui), le monstre sort de sa bauge
+    ///                (Grondefer, après cinq sangliers). Le compte est gardé dans l'état du monde.
     ///
     /// Dès que le monstre unique est vaincu, l'événement s'éteint pour toujours.
     /// </summary>
     public class UniqueMonsterEvent : MonoBehaviour, IInteractable
     {
-        public enum Trigger { Night, Offering }
+        public enum Trigger { Night, Offering, Trail }
 
         [Header("Monstre")]
         [Tooltip("Doit être identique au uniqueId du UniqueMonster.")]
@@ -38,12 +41,44 @@ namespace Imagine
 
         [Header("Déclencheur : offrande")]
         public string altarName = "Autel ancien";
+        [Tooltip("Ce qu'on lit avant la liste d'objets (« Offrande », « Brûler avec »).")]
+        public string offeringLabel = "Offrande";
         public List<ItemAmount> offering = new List<ItemAmount>();
+        [Tooltip("Objet caché quand le monstre apparaît ou qu'il est vaincu (le mur de toiles brûlé). Optionnel.")]
+        public GameObject hideOnSpawn;
+
+        [Header("Déclencheur : piste")]
+        [Tooltip("Nom affiché de la bête à abattre (« Sanglier »).")]
+        public string trailCreature = "Sanglier";
+        public int trailCount = 5;
+        [Tooltip("Indice, deux bêtes avant l'apparition.")]
+        [TextArea] public string trailHint = "Des traces énormes...";
 
         private GameObject current;
         private int lastRolledNight = -1;
 
         private bool Finished => WorldState.IsMonsterDefeated(uniqueMonsterId);
+        private string TrailKey => "piste:" + uniqueMonsterId;
+
+        private void OnEnable() => HuntRecords.Killed += OnCreatureKilled;
+        private void OnDisable() => HuntRecords.Killed -= OnCreatureKilled;
+
+        private void Start()
+        {
+            if (Finished && hideOnSpawn != null) hideOnSpawn.SetActive(false);
+            // La piste était déjà remontée dans une partie précédente : il attend dans sa bauge.
+            if (trigger == Trigger.Trail && !Finished && WorldState.GetCounter(TrailKey) >= trailCount) Spawn(false);
+        }
+
+        // ------------------------------------------------------------------ Déclencheur : piste
+
+        private void OnCreatureKilled(string kind, GameObject killer, Vector3 where)
+        {
+            if (trigger != Trigger.Trail || Finished || current != null || kind != trailCreature) return;
+            int n = WorldState.AddCounter(TrailKey, 1);
+            if (n >= trailCount) Spawn(true);
+            else if (n == trailCount - 2 && !string.IsNullOrEmpty(trailHint)) MessageLog.Add(trailHint, new Color(0.8f, 0.6f, 1f));
+        }
 
         // ------------------------------------------------------------------ Déclencheur : nuit
 
@@ -60,7 +95,7 @@ namespace Imagine
                 if (current == null && lastRolledNight != nightNumber)
                 {
                     lastRolledNight = nightNumber; // un seul tirage par nuit
-                    if (nightNumber >= firstDay && Random.value <= chancePerNight) Spawn();
+                    if (nightNumber >= firstDay && Random.value <= chancePerNight) Spawn(true);
                 }
             }
             else if (current != null)
@@ -85,7 +120,7 @@ namespace Imagine
             {
                 if (Finished) return $"{altarName} (silencieux à jamais)";
                 if (current != null) return $"{altarName} (le gardien est éveillé !)";
-                return $"{altarName} — Offrande : {OfferingText()}";
+                return $"{altarName} — {offeringLabel} : {OfferingText()}";
             }
         }
 
@@ -108,13 +143,13 @@ namespace Imagine
             {
                 if (!player.Inventory.Has(o.item, o.amount))
                 {
-                    MessageLog.Add($"L'autel réclame : {OfferingText()}", MessageLog.Warning);
+                    MessageLog.Add($"{altarName} : il faut {OfferingText()}.", MessageLog.Warning);
                     return;
                 }
             }
             foreach (var o in offering) player.Inventory.Remove(o.item, o.amount);
             CharacterActions.Trigger(player, ActionType.Offering, gameObject);
-            Spawn();
+            Spawn(true);
         }
 
         private string OfferingText()
@@ -127,7 +162,7 @@ namespace Imagine
 
         // ------------------------------------------------------------------ Apparition
 
-        private void Spawn()
+        private void Spawn(bool announce)
         {
             if (monsterTemplate == null || Finished) return;
 
@@ -139,9 +174,10 @@ namespace Imagine
             current.name = monsterTemplate.name.Replace("Modèle - ", "");
             current.SetActive(true);
             CharacterActions.Trigger(current.transform, ActionType.Spawn);
+            if (hideOnSpawn != null) hideOnSpawn.SetActive(false);
 
             // 🌐 En multijoueur : annonce envoyée à tous les joueurs du serveur.
-            MessageLog.Add(appearMessage, new Color(0.8f, 0.6f, 1f));
+            if (announce) MessageLog.Add(appearMessage, new Color(0.8f, 0.6f, 1f));
         }
     }
 }

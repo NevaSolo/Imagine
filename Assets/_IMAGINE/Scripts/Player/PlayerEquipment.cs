@@ -105,7 +105,10 @@ namespace Imagine
             bool heals = item.healAmount > 0f && health != null && health.Current < health.Max;
             bool feeds = item.hungerRestore > 0f && survival != null && survival.NeedsFood;
             bool hydrates = item.thirstRestore > 0f && survival != null && survival.NeedsWater;
-            if (!heals && !feeds && !hydrates)
+            var buffs = PlayerBuffs.Of(this);
+            bool boosts = !string.IsNullOrEmpty(item.buffId) && item.buffHours > 0f && buffs != null;
+            bool cures = item.curesPoison && buffs != null && buffs.IsPoisoned;
+            if (!heals && !feeds && !hydrates && !boosts && !cures)
             {
                 MessageLog.Add("Vous n'en avez pas besoin pour l'instant.", MessageLog.Warning);
                 return;
@@ -114,12 +117,16 @@ namespace Imagine
             float hunger = item.hungerRestore * FoodMultiplier(item);
             if (item.healAmount > 0f && health != null) health.Heal(item.healAmount);
             if (survival != null) survival.Eat(hunger, item.thirstRestore);
+            if (cures) buffs.Remove("poison");
+            if (boosts) buffs.Add(item.buffId, item.buffHours);
             inventory.RemoveFromSlot(index, 1);
 
             var effects = new System.Collections.Generic.List<string>();
             if (item.healAmount > 0f) effects.Add($"+{item.healAmount:0} PV");
             if (hunger > 0f) effects.Add($"+{hunger:0} faim");
             if (item.thirstRestore > 0f) effects.Add($"+{item.thirstRestore:0} soif");
+            if (cures) effects.Add("poison guéri");
+            if (boosts) effects.Add($"{PlayerBuffs.Create(item.buffId)?.displayName} ({item.buffHours:0} h)");
             MessageLog.Add($"{item.displayName} : {string.Join(", ", effects)}", MessageLog.Good);
 
             CharacterActions.Trigger(this, ConsumeAnimation(item), null, item);

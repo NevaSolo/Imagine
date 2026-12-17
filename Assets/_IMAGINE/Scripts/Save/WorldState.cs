@@ -26,18 +26,58 @@ namespace Imagine
         public string monsterTitle;    // nom affiché (les PNJ en parlent)
     }
 
+    /// <summary>Une page du Livre du village (voir VillageChronicle).</summary>
+    [Serializable]
+    public class ChronicleEntry
+    {
+        public string key;             // évite d'écrire deux fois le même événement (« monstre:fenrir »)
+        public int kind;               // ChronicleKind
+        public int day;                // jour de jeu
+        public string text;
+        public string who;             // nom du joueur concerné (vide = le village)
+        public string whoId;
+    }
+
+    /// <summary>Un clan enregistré auprès de l'Ancien (voir ClanRegistry).</summary>
+    [Serializable]
+    public class ClanRecord
+    {
+        public string id;
+        public string name;
+        public string motto;
+        public Color banner = Color.white;
+        public string founderId;
+        public string founderName;
+        public int foundedDay;
+        public string foundedAt;
+        public List<string> memberIds = new List<string>();
+        public List<string> memberNames = new List<string>();
+    }
+
+    /// <summary>Un compteur partagé par tout le monde (« piste:grondefer » = sangliers abattus).</summary>
+    [Serializable]
+    public class CounterRecord
+    {
+        public string key;
+        public int value;
+    }
+
     [Serializable]
     public class WorldStateData
     {
         public int version = 1;
         public List<DefeatedMonsterRecord> defeatedUniqueMonsters = new List<DefeatedMonsterRecord>();
         public List<UniqueItemRecord> uniqueItems = new List<UniqueItemRecord>();
+        public List<ChronicleEntry> chronicle = new List<ChronicleEntry>();
+        public List<ClanRecord> clans = new List<ClanRecord>();
+        public List<CounterRecord> counters = new List<CounterRecord>();
     }
 
     /// <summary>
     /// ÉTAT DU MONDE : ce qui est vrai pour TOUS les joueurs et ne doit jamais revenir en arrière.
     ///   - quels monstres uniques ont été vaincus (ils ne réapparaissent plus jamais) ;
-    ///   - qui possède chaque objet unique (un seul exemplaire dans le monde).
+    ///   - qui possède chaque objet unique (un seul exemplaire dans le monde) ;
+    ///   - le Livre du village (l'histoire du monde) et les clans enregistrés.
     ///
     /// Il est enregistré dans un fichier SÉPARÉ de la sauvegarde du joueur (imagine_world.json),
     /// immédiatement à chaque changement : recharger une vieille sauvegarde de personnage
@@ -90,6 +130,9 @@ namespace Imagine
             Data.defeatedUniqueMonsters.Find(m => m.monsterId == monsterId);
 
         // ------------------------------------------------------------------ Objets uniques
+
+        /// <summary>Tous les objets uniques apparus dans le monde (le Livre du village les raconte).</summary>
+        public static IReadOnlyList<UniqueItemRecord> UniqueItems => Data.uniqueItems;
 
         public static UniqueItemRecord GetUniqueItem(string itemId) =>
             Data.uniqueItems.Find(r => r.itemId == itemId);
@@ -165,6 +208,62 @@ namespace Imagine
                 ItemData item = ContentRegistry.GetItem(r.itemId);
                 if (item != null) WorldItem.Spawn(item, 1, r.groundPosition);
             }
+        }
+
+        // ------------------------------------------------------------------ Livre du village & clans
+
+        /// <summary>Toutes les pages du Livre du village, de la plus ancienne à la plus récente.</summary>
+        public static IReadOnlyList<ChronicleEntry> Chronicle => Data.chronicle;
+
+        public static bool HasChronicle(string key) =>
+            !string.IsNullOrEmpty(key) && Data.chronicle.Exists(e => e.key == key);
+
+        public static void AddChronicle(ChronicleEntry entry)
+        {
+            if (entry == null || HasChronicle(entry.key)) return;
+            Data.chronicle.Add(entry);
+            Save();
+        }
+
+        public static IReadOnlyList<ClanRecord> Clans => Data.clans;
+
+        public static void AddClan(ClanRecord clan)
+        {
+            if (clan == null) return;
+            Data.clans.Add(clan);
+            Save();
+        }
+
+        public static void RemoveClan(ClanRecord clan)
+        {
+            if (clan != null && Data.clans.Remove(clan)) Save();
+        }
+
+        /// <summary>Après avoir modifié un clan (membre en plus ou en moins).</summary>
+        public static void SaveClans() => Save();
+
+        // ------------------------------------------------------------------ Compteurs (pistes des monstres uniques...)
+
+        public static int GetCounter(string key)
+        {
+            if (Data.counters == null) Data.counters = new List<CounterRecord>();
+            var c = Data.counters.Find(r => r.key == key);
+            return c != null ? c.value : 0;
+        }
+
+        /// <summary>Ajoute au compteur, enregistre, et retourne la nouvelle valeur.</summary>
+        public static int AddCounter(string key, int delta)
+        {
+            if (Data.counters == null) Data.counters = new List<CounterRecord>();
+            var c = Data.counters.Find(r => r.key == key);
+            if (c == null)
+            {
+                c = new CounterRecord { key = key };
+                Data.counters.Add(c);
+            }
+            c.value += delta;
+            Save();
+            return c.value;
         }
 
         // ------------------------------------------------------------------ Fichier

@@ -81,7 +81,7 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☐ **À toi** : le système d'apprentissage (débloquer les apprentissages de prédilection de chaque race)
 - ☐ **À toi** : changer d'apparence chez un PNJ du village
 
-## PNJ — Les marchands Elva et Borin (fourni)
+## PNJ — Les marchands Elva et Borin, la forgeronne Tora, l'aubergiste Gaspard, l'herboriste Ysolde, le chasseur Rurik, l'Ancien Aldric (fourni)
 
 - ☑ Socle commun des PNJ : besoins, personnalité, choix d'activité par notes, déplacement, confiance, bulles — `NPCAgent`, `NPCActivity`, `NPCPersonality`, `NPCSpeech`
 - ☑ La journée d'Elva : réveil, ouverture de l'étal, repas, puits, fermeture, soirée au feu, sommeil — `MerchantBrain`
@@ -92,11 +92,31 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☑ Sauvegarde : stock, confiance, blessure, voyage prévu
 - ☑ Plusieurs marchands, chacun décrit par une fiche (`MerchantSetup`) : Elva (marchande humaine) et Borin (armurier nain)
 - ☐ **À toi** : sa famille (remplaçant à l'étal), la charrette et l'âne, les contrats d'escorte et de recherche
-- ☐ **À toi** : les autres PNJ (villageois, enfants, animaux, forgeron, aubergiste, Ancien) — voir [07_PNJ_ET_MARCHAND.md](07_PNJ_ET_MARCHAND.md)
+- ☑ Vie commune à tous les villageois qui ont un métier (dormir, manger, fuir, défendre, voyager, saluer, prix) — `VillagerBrain`, `VillagerActivities`
+- ☑ Tora la forgeronne : allume la forge, répare, forge sur commande, fond le minerai, rachète bois et minerai, livre l'armurerie de Borin, défend le village — `BlacksmithBrain`, `Smithy`, `SmithLines`
+- ☑ Carnet de commandes sauvegardé ; les commandes prennent du retard si elle est blessée, en voyage ou à court de bois
+- ☐ **À toi** : la signature et les améliorations de la forge, les sons de l'enclume
+- ☑ Gaspard l'aubergiste et « Le Chaudron Fumant » : mise en place, plat du jour, service à table, lanternes, repas, chambres (dormir, réapparaître), provisions, rachat de nourriture, nouvelles et indices, refus des bagarreurs — `InnkeeperBrain`, `Inn`, `InnLines`
+- ☑ Bonus temporaires du joueur (Bien nourri, Reposé, plats du jour), affichés et sauvegardés — `PlayerBuffs`
+- ☑ Soirées et repas des villageois à l'auberge, discussions entre voisins de table ; l'auberge sert d'abri
+- ☑ Ysolde l'herboriste : cueillette du matin, jardin, chaudron, remèdes, soins (joueurs et villageois), livraison de potions à Elva, fleur de lune les nuits de pleine lune, recettes enseignées — `HerbalistBrain`, `Apothecary`, `HerbLines`
+- ☑ Plantes à cueillir (feuille d'argent, racine amère, fleur de lune qui ne s'ouvre que la nuit) — `HerbPlant` ; nouveaux remèdes (tisane, onguent, antidote, élixir de nuit)
+- ☑ Le poison (morsure des loups des rochers de la carrière) — `PlayerBuffs`, `MonsterAI.poisonChance`
+- ☑ Rurik le chasseur (Orc) et le camp des chasseurs : chasse de l'aube, collets, tannage, fumage, flèches, livraisons (viande à l'auberge, cuir à l'armurerie), primes et battue, pistes, recette de la viande séchée, défense du camp — `HunterBrain`, `HuntingCamp`, `HuntLines`
+- ☑ Le gibier (cerfs, lièvres) qui fuit et revient ; les bêtes tuées comptent pour les primes — `GameAnimal`, `HuntRecords`
+- ☑ L'arc et les flèches : tir vers le centre de l'écran, flèches consommées et parfois récupérables — `PlayerCombat`, `Projectile` ; nouveaux objets (viande séchée, cuir tanné, bois de cerf, armure de cuir renforcée)
+- ☑ Aldric l'Ancien : écrit le Livre du village, fait le tour du village pour prendre des nouvelles, nourrit les oiseaux, mange à l'auberge, raconte des légendes (vrais indices) au feu de camp, sonne la cloche d'alarme — `ElderBrain`, `ElderLines`, `ElderLectern`
+- ☑ Le Livre du village (monstres uniques, objets légendaires, sauvetages, battues, voyages qui tournent mal, clans, fêtes, duels), enregistré dans l'état du monde — `VillageChronicle`, `WorldState`
+- ☑ La cloche d'alarme : tout le village s'abrite, les braves accourent — `AlarmBell`
+- ☑ La réputation au village et ses titres (Indésirable → Héros de la vallée), avec effet sur les prix et l'accueil de tous les villageois — `VillageReputation`
+- ☑ Les clans : fondation (nom, devise, bannière), registre sauvegardé, salut des PNJ par le nom du clan — `ClanRegistry`
+- ☑ Les duels : règles du duel officiel prêtes pour le multijoueur (le perdant perd son équipement), duel d'entraînement en solo contre un villageois volontaire — `DuelRules`, `DuelArena`
+- ☑ La fête du village tous les 7 jours : décor, prix réduits, concours de tir contre le score de Rurik, veillée au feu de camp — `VillageFestival`, `FestivalDecor`, `ArcheryTarget`
+- ☐ **À toi** : les autres PNJ (villageois, enfants, animaux), le conseil hebdomadaire de l'Ancien, le vrai duel entre joueurs — voir [07_PNJ_ET_MARCHAND.md](07_PNJ_ET_MARCHAND.md)
 
 ## Bonus — Animations (structure fournie)
 
-- ☑ Chaque action du jeu est annoncée (47 actions : récolte, survie, fabrication, combat, PNJ, monstres) — `CharacterActions`, `ActionType`
+- ☑ Chaque action du jeu est annoncée (107 actions : récolte, survie, fabrication, combat, PNJ, monstres) — `CharacterActions`, `ActionType`
 - ☑ Pont vers l'Animator Unity (Triggers + vitesse, au sol, mort, arme en main) — `AnimatorBridge`
 - ☐ **À toi** : importer les clips (Mixamo) et créer l'Animator Controller — voir [05_ANIMATIONS.md](05_ANIMATIONS.md)
 

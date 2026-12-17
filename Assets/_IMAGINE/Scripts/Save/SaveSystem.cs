@@ -13,7 +13,8 @@ namespace Imagine
     ///
     /// Ce qui est sauvegardé : position, vie, faim, soif, endurance, inventaire (avec l'usure),
     /// équipement, jour et heure, bâtiments construits par le joueur (et le contenu des coffres),
-    /// PNJ (stock du marchand, confiance envers chaque joueur, blessure, voyage prévu).
+    /// Bonus temporaires du joueur (repas et nuit à l'auberge).
+    /// PNJ (stock des marchands, réserve et commandes de la forge, garde-manger et chambres de l'auberge, confiance envers chaque joueur, blessure, voyage prévu).
     /// Ce qui ne l'est pas (volontairement) : monstres, ressources, objets au sol — ils réapparaissent.
     ///
     /// Le fichier est dans Application.persistentDataPath (sous Windows :
@@ -95,6 +96,11 @@ namespace Imagine
                 p.stamina = survival.Stamina;
             }
 
+            var buffs = player.GetComponent<PlayerBuffs>();
+            if (buffs != null) buffs.Capture(p.buffs);
+            var crafting = player.GetComponent<CraftingSystem>();
+            if (crafting != null) p.learnedRecipes = crafting.LearnedIds();
+
             var equipment = player.GetComponent<PlayerEquipment>();
             if (equipment != null)
             {
@@ -119,7 +125,7 @@ namespace Imagine
                 data.buildings.Add(b);
             }
 
-            // PNJ (marchand : stock, confiance, blessure, voyage prévu)
+            // PNJ (marchands : stock ; forgeron : réserve et commandes ; tous : confiance, blessure, voyage prévu)
             foreach (var npc in FindObjectsByType<NPCAgent>(FindObjectsSortMode.None))
             {
                 var save = new NPCSave();
@@ -189,6 +195,11 @@ namespace Imagine
 
             var survival = player.GetComponent<SurvivalStats>();
             if (survival != null) survival.SetValues(p.hunger, p.thirst, p.stamina);
+
+            var buffs = player.GetComponent<PlayerBuffs>();
+            if (buffs != null) buffs.Restore(p.buffs);
+            var crafting = player.GetComponent<CraftingSystem>();
+            if (crafting != null) crafting.RestoreLearned(p.learnedRecipes);
 
             // Pendant le chargement, on coupe la surveillance des objets uniques...
             UniqueItemTracker.Suspended = true;

@@ -108,7 +108,9 @@ namespace Imagine
             if (health != null) health.damageTakenMultiplier = Mathf.Lerp(1f, i.nightDamageTaken, night);
 
             // Vision nocturne : la nuit paraît plus claire (exposition de la caméra).
-            DayNightCycle.NightVision = i.nightVision;
+            // (L'élixir de nuit de l'herboriste fait mieux, le temps qu'il dure.)
+            var buffs = PlayerBuffs.Of(this);
+            DayNightCycle.NightVision = Mathf.Max(i.nightVision, buffs != null ? buffs.NightVision : 0f);
         }
     }
 }

@@ -30,7 +30,9 @@ namespace Imagine
         Log, Rock, Ore, Ingot, Hide, Fang, Crystal, Coin,   // ressources
         Potion, Bandage, Berries, Meat, Flask,              // consommables
         Axe, Pickaxe, Sword, Dagger, Club,                  // outils et armes
-        Armor
+        Armor,
+        Herb,                                               // plantes (ajouté à la fin : ne pas changer l'ordre)
+        Bow, Arrow                                          // arc et flèches (chasse)
     }
 
     /// <summary>
@@ -72,6 +74,16 @@ namespace Imagine
         [Tooltip("Temps (secondes) entre deux coups.")]
         [Min(0)] public float attackCooldown = 0f;
 
+        [Header("Arme à distance (arc)")]
+        [Tooltip("Coché : l'arme tire un projectile vers le centre de l'écran au lieu de frapper devant soi.")]
+        public bool isRanged = false;
+        [Tooltip("Munition consommée à chaque tir (les flèches). Vide = aucune.")]
+        public ItemData ammo;
+        [Tooltip("Vitesse du projectile (m/s).")]
+        [Min(1)] public float projectileSpeed = 38f;
+        [Tooltip("Portée maximale du tir (m).")]
+        [Min(1)] public float maxRange = 45f;
+
         [Header("Armure")]
         [Range(0f, 0.9f)] public float armor = 0f;
 
@@ -85,6 +97,19 @@ namespace Imagine
         [Min(0)] public float hungerRestore = 0f;
         [Tooltip("Points de soif rendus (phase 4).")]
         [Min(0)] public float thirstRestore = 0f;
+        [Tooltip("Bonus donné en le consommant (voir PlayerBuffs.Create : « vigueur », « onguent »...). Vide = aucun.")]
+        public string buffId = "";
+        [Tooltip("Durée du bonus, en heures de JEU.")]
+        [Min(0)] public float buffHours = 0f;
+        [Tooltip("Guérit le poison (antidote).")]
+        public bool curesPoison = false;
+
+        [Header("Effets au combat (armes)")]
+        [Tooltip("Force de la bousculade : le monstre touché recule et reste un instant étourdi (0 = aucune).")]
+        [Min(0)] public float knockback = 0f;
+        [Tooltip("Poison : dégâts par seconde infligés au monstre touché (0 = aucun).")]
+        [Min(0)] public float poisonDamage = 0f;
+        [Min(0)] public float poisonSeconds = 0f;
 
         [Header("Objet unique (légendaire)")]
         [Tooltip("Un seul exemplaire dans tout le monde / serveur. Ne peut être ni vendu, ni jeté, ni fabriqué.")]

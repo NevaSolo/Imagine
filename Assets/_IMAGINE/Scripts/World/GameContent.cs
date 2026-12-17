@@ -21,14 +21,25 @@ namespace Imagine
         public ItemData LeatherArmor, Bandage, HealingPotion;
         // Nourriture & boisson (phase 4)
         public ItemData Berries, RawMeat, CookedMeat, WaterFlask;
+        public ItemData Vegetables, Eggs, Milk;
         // Armes UNIQUES (un seul exemplaire au monde)
         public ItemData FenrirFang, GuardianBlade;
+        // Herboristerie : plantes et remèdes (Ysolde, voir Apothecary)
+        public ItemData SilverLeaf, BitterRoot, MoonFlower;
+        public ItemData VigorTea, Salve, Antidote, NightElixir;
+        // Chasse : arc, flèches, produits du camp des chasseurs (Rurik, voir HuntingCamp)
+        public ItemData HuntingBow, Arrow, Jerky, TannedLeather, Antler, ReinforcedArmor;
+        // Monstres (voir CreateMonsterLoot)
+        public ItemData BoarTusk, BearPelt, BearClaw, Silk, VenomGland, Bone, Torch, BearCoat, GrondeferTusk, VenomFang;
 
         // Bâtiments
         public BuildingData WoodFloor, WoodWall, Campfire, Workbench, Forge, Chest;
 
         public readonly List<ItemData> Items = new List<ItemData>();
         public readonly List<RecipeData> Recipes = new List<RecipeData>();
+        /// <summary>Recettes que le joueur ne connaît PAS au départ : l'herboriste ou le chasseur peuvent les lui apprendre.</summary>
+        public readonly List<RecipeData> LearnableRecipes = new List<RecipeData>();
+        public RecipeData TeaRecipe, SalveRecipe, JerkyRecipe;
         public readonly List<BuildingData> Buildings = new List<BuildingData>();
         public readonly List<Merchant.ShopEntry> ShopStock = new List<Merchant.ShopEntry>();
 
@@ -106,10 +117,24 @@ namespace Imagine
             WaterFlask = Item("gourde_eau", "Gourde d'eau", "De l'eau pour la route.",
                               ItemCategory.Consumable, new Color(0.3f, 0.6f, 0.95f), 4, 10);
             WaterFlask.thirstRestore = 45f;
+            Vegetables = Item("legumes", "Légumes du champ", "Carottes, choux et navets du champ de Hugo. L'auberge en fait sa soupe.",
+                              ItemCategory.Consumable, new Color(0.9f, 0.5f, 0.15f), 2, 30);
+            Vegetables.hungerRestore = 14f;
+            Vegetables.thirstRestore = 4f;
+            Eggs = Item("oeufs", "Œufs frais", "Pondus par les poules de Hugo. Gaspard en fait des omelettes.",
+                        ItemCategory.Consumable, new Color(0.95f, 0.9f, 0.78f), 3, 24);
+            Eggs.hungerRestore = 12f;
+            Milk = Item("lait", "Lait de Brune", "Le lait de la vache de Hugo, trait le matin.",
+                        ItemCategory.Consumable, new Color(0.97f, 0.97f, 0.94f), 4, 10);
+            Milk.hungerRestore = 8f;
+            Milk.thirstRestore = 25f;
 
             WoodenClub.shape = ItemShape.Club;
             Bandage.shape = ItemShape.Bandage;
             Berries.shape = ItemShape.Berries;
+            Vegetables.shape = ItemShape.Berries;
+            Eggs.shape = ItemShape.Berries;
+            Milk.shape = ItemShape.Flask;
             RawMeat.shape = ItemShape.Meat;
             CookedMeat.shape = ItemShape.Meat;
             WaterFlask.shape = ItemShape.Flask;
@@ -125,6 +150,132 @@ namespace Imagine
             GuardianBlade.isUnique = true;
             GuardianBlade.description = "Une épée de cristal vivant, arrachée au Gardien de l'autel oublié.";
             GuardianBlade.lore = "Forgée avant le village, avant les rois. Elle ne choisit qu'un seul porteur.";
+
+            CreateHerbs();
+            CreateHunting();
+            CreateMonsterLoot();
+        }
+
+        // L'arc, les flèches et ce que produit le camp des chasseurs.
+        /// <summary>Le butin des nouveaux monstres, la torche, le manteau d'ours et les deux armes uniques.</summary>
+        private void CreateMonsterLoot()
+        {
+            BoarTusk = Item("defense_sanglier", "Défense de sanglier", "Une défense recourbée. Un trophée de chasse, et de quoi armer une lance.",
+                            ItemCategory.Resource, new Color(0.93f, 0.9f, 0.8f), 6);
+            BoarTusk.shape = ItemShape.Fang;
+            BearPelt = Item("peau_ours", "Peau d'ours", "Épaisse et chaude. On en fait un manteau qui arrête les griffes.",
+                            ItemCategory.Resource, new Color(0.3f, 0.2f, 0.12f), 20, 10);
+            BearPelt.shape = ItemShape.Hide;
+            BearClaw = Item("griffe_ours", "Griffe d'ours", "Longue comme un doigt. Un trophée.",
+                            ItemCategory.Resource, new Color(0.15f, 0.13f, 0.12f), 8);
+            BearClaw.shape = ItemShape.Fang;
+            Silk = Item("soie_araignee", "Soie d'araignée", "Plus solide que la corde. Torches, bandages...",
+                        ItemCategory.Resource, new Color(0.92f, 0.92f, 0.95f), 4);
+            VenomGland = Item("glande_venin", "Glande à venin", "Prise sur une araignée géante. Les herboristes en font des antidotes... ou des poisons.",
+                              ItemCategory.Resource, new Color(0.45f, 0.75f, 0.3f), 10, 20);
+            VenomGland.shape = ItemShape.Herb;
+            Bone = Item("os", "Vieil os", "Un os jauni, ramassé dans les ruines.", ItemCategory.Resource, new Color(0.88f, 0.86f, 0.78f), 1);
+            Bone.shape = ItemShape.Fang;
+            Torch = Item("torche", "Torche", "Du bois et de la soie d'araignée enduite de résine. Brûle ce qui doit l'être.",
+                         ItemCategory.Resource, new Color(0.95f, 0.55f, 0.2f), 3, 10);
+            Torch.shape = ItemShape.Log;
+
+            BearCoat = Item("manteau_ours", "Manteau en peau d'ours", "Lourd mais solide. Réduit les dégâts reçus de 40 %.",
+                            ItemCategory.Armor, new Color(0.32f, 0.22f, 0.14f), 110, 1);
+            BearCoat.armor = 0.4f;
+            BearCoat.maxDurability = 200;
+            BearCoat.shape = ItemShape.Armor;
+
+            // Armes uniques des deux nouveaux monstres légendaires.
+            GrondeferTusk = Weapon("unique_defense_grondefer", "Défense de Grondefer", 52f, 3.2f, 1f, new Color(0.95f, 0.9f, 0.75f), 0, 0);
+            GrondeferTusk.isUnique = true;
+            GrondeferTusk.shape = ItemShape.Sword;
+            GrondeferTusk.knockback = 6f;
+            GrondeferTusk.description = "Une lance taillée dans la défense du Roi Sanglier. Chaque coup renverse.";
+            GrondeferTusk.lore = "Grondefer brisait les chênes d'un coup de tête. Sa défense a gardé cette force.";
+            VenomFang = Weapon("unique_croc_venin", "Croc-Venin", 30f, 2f, 0.45f, new Color(0.45f, 0.85f, 0.3f), 0, 0);
+            VenomFang.isUnique = true;
+            VenomFang.shape = ItemShape.Dagger;
+            VenomFang.poisonDamage = 5f;
+            VenomFang.poisonSeconds = 6f;
+            VenomFang.description = "Une dague taillée dans le crochet de la Reine Tisseuse. Sa blessure empoisonne.";
+            VenomFang.lore = "Le venin ne sèche jamais sur sa lame.";
+        }
+
+        private void CreateHunting()
+        {
+            Arrow = Item("fleche", "Flèche", "Munition de l'arc. Une flèche ratée peut se ramasser... une fois sur deux.",
+                         ItemCategory.Resource, new Color(0.85f, 0.85f, 0.8f), 1, 99);
+            Arrow.shape = ItemShape.Arrow;
+
+            // Arme à distance : moins de dégâts et plus lente qu'une épée, mais on touche de loin (gibier qui fuit, loups).
+            HuntingBow = Weapon("arc_chasse", "Arc de chasse", 22f, 2f, 1.1f, new Color(0.5f, 0.33f, 0.18f), 40, 150);
+            HuntingBow.description = "Arme à distance : 22 dégâts par flèche. Clic gauche : tirer vers le centre de l'écran (consomme une flèche).";
+            HuntingBow.isRanged = true;
+            HuntingBow.ammo = Arrow;
+            HuntingBow.projectileSpeed = 38f;
+            HuntingBow.maxRange = 45f;
+            HuntingBow.shape = ItemShape.Bow;
+
+            Jerky = Item("viande_sechee", "Viande séchée", "Fumée au camp des chasseurs. Très nourrissante, se garde longtemps : idéale pour les longues routes.",
+                         ItemCategory.Consumable, new Color(0.45f, 0.2f, 0.15f), 9, 30);
+            Jerky.hungerRestore = 30f;
+            Jerky.healAmount = 5f;
+            Jerky.shape = ItemShape.Meat;
+
+            TannedLeather = Item("cuir_tanne", "Cuir tanné", "Une peau grattée, tannée et assouplie par le chasseur. Bien plus solide que le cuir brut.",
+                                 ItemCategory.Resource, new Color(0.62f, 0.44f, 0.28f), 12);
+            TannedLeather.shape = ItemShape.Hide;
+
+            Antler = Item("bois_cerf", "Bois de cerf", "Un trophée de chasse. Le chasseur le rachète bien.",
+                          ItemCategory.Resource, new Color(0.82f, 0.74f, 0.6f), 10);
+            Antler.shape = ItemShape.Fang;
+
+            ReinforcedArmor = Item("armure_cuir_renforcee", "Armure de cuir renforcée", "Cuir tanné renforcé de crocs et de bois de cerf. Réduit les dégâts reçus de 35 %.",
+                                   ItemCategory.Armor, new Color(0.55f, 0.38f, 0.22f), 70, 1);
+            ReinforcedArmor.armor = 0.35f;
+            ReinforcedArmor.maxDurability = 160;
+        }
+
+        // Plantes à cueillir et remèdes de l'herboriste (les bonus sont dans PlayerBuffs.Create).
+        private void CreateHerbs()
+        {
+            SilverLeaf = Item("feuille_argent", "Feuille d'argent", "Pousse à l'orée de la forêt. La base de presque tous les remèdes.",
+                              ItemCategory.Resource, new Color(0.72f, 0.82f, 0.75f), 3);
+            BitterRoot = Item("racine_amere", "Racine amère", "Pousse entre les rochers de la carrière, là où rôdent les loups.",
+                              ItemCategory.Resource, new Color(0.55f, 0.35f, 0.2f), 6);
+            MoonFlower = Item("fleur_lune", "Fleur de lune", "Rare. Ne s'ouvre que la nuit, près des ruines du nord.",
+                              ItemCategory.Resource, new Color(0.75f, 0.8f, 1f), 25);
+            SilverLeaf.shape = ItemShape.Herb;
+            BitterRoot.shape = ItemShape.Herb;
+            MoonFlower.shape = ItemShape.Herb;
+
+            VigorTea = Item("tisane_vigueur", "Tisane de vigueur", "Endurance +50 % de récupération pendant 12 h.",
+                            ItemCategory.Consumable, new Color(0.85f, 0.75f, 0.3f), 10, 10);
+            VigorTea.thirstRestore = 20f;
+            VigorTea.buffId = "vigueur";
+            VigorTea.buffHours = 12f;
+            VigorTea.shape = ItemShape.Flask;
+
+            Salve = Item("onguent", "Onguent", "Rend 15 PV, puis la vie remonte doucement pendant 6 h.",
+                         ItemCategory.Consumable, new Color(0.6f, 0.8f, 0.5f), 14, 10);
+            Salve.healAmount = 15f;
+            Salve.buffId = "onguent";
+            Salve.buffHours = 6f;
+            Salve.shape = ItemShape.Bandage;
+
+            Antidote = Item("antidote", "Antidote", "Guérit le poison et en protège pendant 4 h.",
+                            ItemCategory.Consumable, new Color(0.35f, 0.8f, 0.55f), 18, 10);
+            Antidote.curesPoison = true;
+            Antidote.buffId = "antidote";
+            Antidote.buffHours = 4f;
+            Antidote.shape = ItemShape.Potion;
+
+            NightElixir = Item("elixir_nuit", "Élixir de nuit", "Pendant 8 h : on voit mieux la nuit et les monstres vous repèrent deux fois moins loin.",
+                               ItemCategory.Consumable, new Color(0.45f, 0.5f, 0.95f), 45, 5);
+            NightElixir.buffId = "elixir_nuit";
+            NightElixir.buffHours = 8f;
+            NightElixir.shape = ItemShape.Potion;
         }
 
         private ItemData Item(string id, string name, string description, ItemCategory category,
@@ -184,9 +335,30 @@ namespace Imagine
 
             // Cuisine (phase 4) : au feu de camp.
             Recipe(CookedMeat, 1, CraftingStationType.Campfire, A(RawMeat, 1), A(Wood, 1));
+
+            // Chasse : des flèches à la main, l'arc et l'armure renforcée à l'établi.
+            Recipe(Arrow, 4, CraftingStationType.None, A(Wood, 1), A(Stone, 1));
+            Recipe(HuntingBow, 1, CraftingStationType.Workbench, A(Wood, 4), A(TannedLeather, 1));
+            Recipe(ReinforcedArmor, 1, CraftingStationType.Workbench, A(TannedLeather, 4), A(Fang, 2), A(Antler, 1));
+
+            // Butin des monstres.
+            Recipe(Torch, 1, CraftingStationType.None, A(Wood, 1), A(Silk, 1));
+            Recipe(Bandage, 3, CraftingStationType.None, A(Silk, 2));
+            Recipe(BearCoat, 1, CraftingStationType.Workbench, A(BearPelt, 2), A(Leather, 2), A(BearClaw, 1));
+
+            // Herboristerie : le joueur ne les connaît pas, l'herboriste les lui apprend (voir Apothecary.Teach).
+            TeaRecipe = Recipe(VigorTea, 1, CraftingStationType.Campfire, A(SilverLeaf, 3), A(WaterFlask, 1));
+            SalveRecipe = Recipe(Salve, 1, CraftingStationType.Workbench, A(SilverLeaf, 2), A(BitterRoot, 1));
+            // Chasse : le chasseur apprend à fumer la viande au feu de camp (voir HuntingCamp.Teach).
+            JerkyRecipe = Recipe(Jerky, 2, CraftingStationType.Campfire, A(RawMeat, 2), A(Wood, 1));
+            foreach (var r in new[] { TeaRecipe, SalveRecipe, JerkyRecipe })
+            {
+                Recipes.Remove(r);
+                LearnableRecipes.Add(r);
+            }
         }
 
-        private void Recipe(ItemData result, int amount, CraftingStationType station, params ItemAmount[] ingredients)
+        private RecipeData Recipe(ItemData result, int amount, CraftingStationType station, params ItemAmount[] ingredients)
         {
             var recipe = ScriptableObject.CreateInstance<RecipeData>();
             recipe.name = "Recette_" + result.id;
@@ -195,6 +367,7 @@ namespace Imagine
             recipe.requiredStation = station;
             recipe.ingredients = new List<ItemAmount>(ingredients);
             Recipes.Add(recipe);
+            return recipe;
         }
 
         private static ItemAmount A(ItemData item, int amount) => new ItemAmount(item, amount);

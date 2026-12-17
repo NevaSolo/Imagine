@@ -556,6 +556,8 @@ namespace Imagine
             foreach (var monster in MonsterAI.All)
             {
                 if (monster == null || monster.IsDead) continue;
+                // Un sanglier qui fouille la terre ne fait peur à personne (tant qu'il ne charge pas).
+                if (monster.temper == MonsterAI.Temper.Passive && !monster.IsInCombat) continue;
                 float d = FlatDistance(origin, monster.transform.position);
                 if (d < best)
                 {

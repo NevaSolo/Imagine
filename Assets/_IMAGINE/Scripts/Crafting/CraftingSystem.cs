@@ -11,6 +11,8 @@ namespace Imagine
     public class CraftingSystem : MonoBehaviour
     {
         public List<RecipeData> knownRecipes = new List<RecipeData>();
+        [Tooltip("Recettes qu'on peut APPRENDRE (auprès de l'herboriste...). Elles ne sont pas connues au départ.")]
+        public List<RecipeData> learnableRecipes = new List<RecipeData>();
 
         private Inventory inventory;
 
@@ -28,6 +30,33 @@ namespace Imagine
             foreach (var ingredient in recipe.ingredients)
                 if (!inventory.Has(ingredient.item, ingredient.amount)) return false;
             return true;
+        }
+
+        public bool Knows(RecipeData recipe) => recipe != null && knownRecipes.Contains(recipe);
+
+        /// <summary>Apprend une recette. Retourne false si elle était déjà connue.</summary>
+        public bool Learn(RecipeData recipe)
+        {
+            if (recipe == null || Knows(recipe)) return false;
+            knownRecipes.Add(recipe);
+            return true;
+        }
+
+        /// <summary>Les recettes apprises (pour la sauvegarde) : l'id de l'objet fabriqué.</summary>
+        public List<string> LearnedIds()
+        {
+            var ids = new List<string>();
+            foreach (var r in learnableRecipes)
+                if (Knows(r) && r.result != null) ids.Add(r.result.id);
+            return ids;
+        }
+
+        public void RestoreLearned(List<string> ids)
+        {
+            knownRecipes.RemoveAll(r => learnableRecipes.Contains(r));
+            if (ids == null) return;
+            foreach (var r in learnableRecipes)
+                if (r.result != null && ids.Contains(r.result.id)) knownRecipes.Add(r);
         }
 
         public bool CanCraft(RecipeData recipe) => recipe != null && HasStation(recipe) && HasIngredients(recipe);

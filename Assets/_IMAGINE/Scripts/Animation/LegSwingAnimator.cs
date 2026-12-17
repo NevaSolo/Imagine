@@ -50,7 +50,7 @@ namespace Imagine
 
         private void Start()
         {
-            ai = GetComponent<MonsterAI>();
+            ai = GetComponentInParent<MonsterAI>(); // le modèle peut être sur un enfant mis à l'échelle
             lastPosition = transform.position;
             if (body != null) bodyBase = body.localPosition;
             if (head != null) headBase = head.localRotation;

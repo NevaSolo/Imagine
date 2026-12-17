@@ -31,6 +31,20 @@ namespace Imagine
         // Interdits seulement comme pseudo entier (trop courts pour être cherchés partout).
         private static readonly string[] BannedWords = { "merde", "pute", "con", "bite" };
 
+        /// <summary>Un texte libre (nom de clan, devise) contient-il un mot interdit ?</summary>
+        public static bool IsOffensive(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            string simple = Simplify(text);
+            foreach (var p in BannedParts) if (simple.Contains(p)) return true;
+            foreach (var word in text.Split(' ', '\'', '-', ',', '.', '!', '?'))
+            {
+                string w = Simplify(word);
+                foreach (var b in BannedWords) if (w == b) return true;
+            }
+            return false;
+        }
+
         /// <summary>Retourne null si le pseudo est valide, sinon le message d'erreur à afficher.</summary>
         public static string Validate(string name)
         {

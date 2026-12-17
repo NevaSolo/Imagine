@@ -7,6 +7,9 @@ namespace Imagine
     /// Clic gauche = frapper devant soi.
     /// Un seul geste pour tout : couper un arbre, miner un rocher ou attaquer un monstre.
     /// Les dégâts / la portée / la vitesse dépendent de l'objet en main (PlayerEquipment).
+    ///
+    /// Avec un ARC en main : clic gauche = tirer une flèche vers le centre de l'écran (voir Projectile).
+    /// Chaque tir consomme une flèche de l'inventaire ; plus lent qu'une épée, mais on touche de loin.
     /// </summary>
     [RequireComponent(typeof(PlayerEquipment))]
     public class PlayerCombat : MonoBehaviour
@@ -26,6 +29,8 @@ namespace Imagine
         private float nextAttackTime;
 
         private readonly Collider[] buffer = new Collider[32];
+        private readonly RaycastHit[] aimHits = new RaycastHit[16];
+        private float nextAmmoMessage;
         private readonly HashSet<Object> alreadyHit = new HashSet<Object>();
 
         private void Start()
@@ -49,6 +54,12 @@ namespace Imagine
 
         private void Attack()
         {
+            if (equipment.MainHand != null && equipment.MainHand.isRanged)
+            {
+                Shoot(equipment.MainHand);
+                return;
+            }
+
             if (survival != null && !survival.TryUseStamina(attackStaminaCost))
             {
                 if (Time.time >= nextTiredMessage)
@@ -100,6 +111,15 @@ namespace Imagine
                 {
                     damageable.TakeDamage(equipment.Damage, gameObject);
                     hitSomething = true;
+
+                    // Les effets de l'arme : renverser (Défense de Grondefer), empoisonner (Croc-Venin).
+                    ItemData weapon = equipment.MainHand;
+                    var monster = comp.GetComponentInParent<MonsterAI>();
+                    if (weapon != null && monster != null && !monster.IsDead)
+                    {
+                        if (weapon.knockback > 0f) monster.Knockback(transform.position, weapon.knockback, 0.6f);
+                        if (weapon.poisonDamage > 0f) monster.ApplyPoison(weapon.poisonDamage, weapon.poisonSeconds, gameObject);
+                    }
                 }
             }
 
@@ -111,6 +131,74 @@ namespace Imagine
             if (hitNode != null && hitNode.bestTool == ToolType.Axe) anim = ActionType.ChopTree;
             else if (hitNode != null && hitNode.bestTool == ToolType.Pickaxe) anim = ActionType.Mine;
             CharacterActions.Trigger(this, anim, hitNode != null ? hitNode.gameObject : null, equipment.MainHand);
+        }
+
+        // ------------------------------------------------------------------ Tir à l'arc
+
+        private void Shoot(ItemData bow)
+        {
+            ItemData ammo = bow.ammo;
+            if (ammo != null && (inventory == null || !inventory.Has(ammo, 1)))
+            {
+                nextAttackTime = Time.time + 0.4f;
+                if (Time.time >= nextAmmoMessage)
+                {
+                    nextAmmoMessage = Time.time + 2f;
+                    MessageLog.Add($"Plus de {ammo.displayName.ToLower()} ! (Rurik en vend au camp des chasseurs)", MessageLog.Warning);
+                }
+                return;
+            }
+            if (survival != null && !survival.TryUseStamina(attackStaminaCost))
+            {
+                if (Time.time >= nextTiredMessage)
+                {
+                    nextTiredMessage = Time.time + 2f;
+                    MessageLog.Add("Trop épuisé pour bander l'arc...", MessageLog.Warning);
+                }
+                return;
+            }
+
+            nextAttackTime = Time.time + equipment.Cooldown;
+            LastAttackTime = Time.time;
+            if (ammo != null) inventory.Remove(ammo, 1);
+
+            // On vise le centre de l'écran : on cherche ce que la caméra regarde, puis on tire depuis l'épaule vers ce point.
+            Vector3 shoulder = transform.position + Vector3.up * 1.45f;
+            Vector3 aim = AimPoint(shoulder, bow.maxRange);
+            Vector3 look = Vector3.ProjectOnPlane(aim - transform.position, Vector3.up);
+            if (look.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(look);
+
+            Vector3 start = shoulder + transform.forward * 0.5f;
+            Vector3 direction = (aim - start).normalized;
+            Projectile.Launch(start, direction * bow.projectileSpeed, equipment.Damage, gameObject, ammo, bow.maxRange);
+
+            equipment.WearMainHand(1); // l'arc s'use à chaque tir
+            CharacterActions.Trigger(this, ActionType.ShootArrow, null, bow);
+        }
+
+        /// <summary>Le point visé : le premier obstacle au centre de l'écran (devant le joueur), sinon à portée maximale.</summary>
+        private Vector3 AimPoint(Vector3 shoulder, float range)
+        {
+            if (cameraTransform == null) return shoulder + transform.forward * range;
+
+            var ray = new Ray(cameraTransform.position, cameraTransform.forward);
+            float cameraToPlayer = Vector3.Distance(cameraTransform.position, shoulder);
+            Vector3 point = ray.GetPoint(cameraToPlayer + range);
+            int count = Physics.RaycastNonAlloc(ray, aimHits, cameraToPlayer + range, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = aimHits[i];
+                if (hit.collider == null || hit.collider.transform.IsChildOf(transform)) continue;
+                // Ce qui est entre la caméra et le joueur (un buisson derrière lui) ne compte pas.
+                if (Vector3.Dot(hit.point - shoulder, cameraTransform.forward) < 0.5f) continue;
+                if (hit.distance < best)
+                {
+                    best = hit.distance;
+                    point = hit.point;
+                }
+            }
+            return point;
         }
 
         // Visualise la zone de frappe dans la vue Scene (quand le joueur est sélectionné).

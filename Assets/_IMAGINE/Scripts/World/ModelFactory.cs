@@ -259,6 +259,128 @@ namespace Imagine
             anim.limbs.Add(new LegSwingAnimator.Limb { pivot = pivot, phaseOffset = phase, amplitude = 32f });
         }
 
+        // ================================================================== Gibier
+        // Le cerf et le lièvre réutilisent la charpente du loup (corps, tête, queue, 4 pattes), mise à l'échelle.
+
+        /// <summary>Cerf (environ 1,5 m au garrot) : grand et fin, avec des bois. Le modèle est sur un enfant mis à l'échelle.</summary>
+        public static LegSwingAnimator BuildDeer(Transform root, Color fur)
+        {
+            var model = Pivot("Modèle du cerf", root, Vector3.zero);
+            model.localScale = V(0.85f, 1.45f, 1.15f);
+            var anim = BuildWolf(model, fur, new Color(0.08f, 0.06f, 0.05f));
+            anim.strideLength *= 1.4f;
+            anim.fullSpeed = 8f;
+            anim.headAttackAngle = 0f;
+            if (anim.tail != null) anim.tail.localScale = V(1f, 1f, 0.35f); // petite queue
+            if (anim.head != null)
+            {
+                Color antler = new Color(0.82f, 0.74f, 0.6f);
+                foreach (var x in new[] { -1f, 1f })
+                {
+                    P(PrimitiveType.Cube, "Bois", anim.head, V(x * 0.1f, 0.42f, 0.05f), V(0.04f, 0.32f, 0.04f), antler, V(-15f, 0f, x * -25f));
+                    P(PrimitiveType.Cube, "Andouiller", anim.head, V(x * 0.19f, 0.55f, 0.14f), V(0.03f, 0.16f, 0.03f), antler, V(-50f, 0f, x * -20f));
+                    P(PrimitiveType.Cube, "Andouiller", anim.head, V(x * 0.2f, 0.62f, -0.02f), V(0.03f, 0.14f, 0.03f), antler, V(20f, 0f, x * -35f));
+                }
+            }
+            return anim;
+        }
+
+        /// <summary>Lièvre (environ 40 cm) : tout petit, grandes oreilles.</summary>
+        public static LegSwingAnimator BuildHare(Transform root, Color fur)
+        {
+            var model = Pivot("Modèle du lièvre", root, Vector3.zero);
+            model.localScale = Vector3.one * 0.38f;
+            var anim = BuildWolf(model, fur, new Color(0.05f, 0.04f, 0.03f));
+            anim.strideLength *= 0.5f;
+            anim.fullSpeed = 7f;
+            anim.headAttackAngle = 0f;
+            anim.bobHeight = 0.12f; // il bondit
+            if (anim.head != null)
+                foreach (var x in new[] { -1f, 1f })
+                    P(PrimitiveType.Cube, "Grande oreille", anim.head, V(x * 0.1f, 0.5f, 0f), V(0.09f, 0.5f, 0.05f), fur, V(-15f, 0f, x * -8f));
+            if (anim.tail != null) anim.tail.localScale = V(1.6f, 1.6f, 0.25f); // petite boule
+            return anim;
+        }
+
+        /// <summary>Sanglier (environ 0,9 m au garrot) : trapu, tête basse, défenses. « scale » : 1 = normal, ~1,9 = Grondefer.</summary>
+        public static LegSwingAnimator BuildBoar(Transform root, Color bristles, float scale = 1f)
+        {
+            var model = Pivot("Modèle du sanglier", root, Vector3.zero);
+            model.localScale = V(1.15f, 1f, 1f) * scale;
+            var anim = BuildWolf(model, bristles, new Color(0.25f, 0.08f, 0.05f));
+            anim.strideLength *= 0.8f;
+            anim.fullSpeed = 7f;
+            anim.headAttackAngle = 35f; // coup de boutoir
+            if (anim.tail != null) anim.tail.localScale = V(0.5f, 0.5f, 0.3f);
+            if (anim.body != null)
+                P(PrimitiveType.Cube, "Crinière", anim.body, V(0f, 0.32f, 0.1f), V(0.18f, 0.16f, 0.9f), Dark(bristles, 0.4f));
+            if (anim.head != null)
+            {
+                anim.head.localRotation = Quaternion.Euler(18f, 0f, 0f); // tête basse
+                P(PrimitiveType.Cube, "Groin", anim.head, V(0f, -0.06f, 0.5f), V(0.2f, 0.16f, 0.12f), new Color(0.55f, 0.38f, 0.33f));
+                foreach (var x in new[] { -1f, 1f })
+                    P(PrimitiveType.Cube, "Défense", anim.head, V(x * 0.12f, -0.02f, 0.46f), V(0.04f, 0.16f, 0.04f), new Color(0.95f, 0.92f, 0.82f), V(-30f, 0f, x * 20f));
+            }
+            return anim;
+        }
+
+        /// <summary>Ours (environ 1,3 m au garrot, 2,4 m dressé) : massif, pattes épaisses, petites oreilles rondes.</summary>
+        public static LegSwingAnimator BuildBear(Transform root, Color fur)
+        {
+            var model = Pivot("Modèle de l'ours", root, Vector3.zero);
+            model.localScale = V(1.9f, 1.6f, 1.5f);
+            var anim = BuildWolf(model, fur, new Color(0.05f, 0.04f, 0.03f));
+            anim.strideLength *= 0.7f;
+            anim.fullSpeed = 5f;
+            anim.headAttackAngle = 20f;
+            anim.lungeDistance = 0.35f;
+            if (anim.tail != null) anim.tail.localScale = V(0.6f, 0.6f, 0.2f);
+            if (anim.body != null)
+                P(PrimitiveType.Sphere, "Bosse", anim.body, V(0f, 0.25f, 0.3f), V(0.55f, 0.35f, 0.5f), fur);
+            if (anim.head != null)
+                foreach (var x in new[] { -1f, 1f })
+                    P(PrimitiveType.Sphere, "Oreille ronde", anim.head, V(x * 0.15f, 0.3f, 0.05f), V(0.1f, 0.1f, 0.06f), Dark(fur, 0.3f));
+            return anim;
+        }
+
+        /// <summary>Araignée géante (environ 1,8 m d'envergure) : corps, abdomen, huit pattes. « scale » ~2,2 = la Reine.</summary>
+        public static LegSwingAnimator BuildSpider(Transform root, Color body, Color eyes, float scale = 1f)
+        {
+            var model = Pivot("Modèle de l'araignée", root, Vector3.zero);
+            model.localScale = Vector3.one * scale;
+            Color dark = Dark(body, 0.4f);
+
+            var torso = Pivot("Corps", model, V(0f, 0.45f, 0f));
+            P(PrimitiveType.Sphere, "Céphalothorax", torso, V(0f, 0f, 0.25f), V(0.5f, 0.35f, 0.55f), body);
+            P(PrimitiveType.Sphere, "Abdomen", torso, V(0f, 0.12f, -0.45f), V(0.75f, 0.6f, 0.9f), dark);
+            P(PrimitiveType.Cube, "Marque", torso, V(0f, 0.42f, -0.45f), V(0.2f, 0.02f, 0.35f), new Color(0.7f, 0.15f, 0.12f));
+            var head = Pivot("Tête", torso, V(0f, 0.05f, 0.5f));
+            for (int i = 0; i < 4; i++)
+                P(PrimitiveType.Sphere, "Œil", head, V(-0.09f + i * 0.06f, 0.08f, 0.05f), Vector3.one * 0.05f, eyes);
+            foreach (var x in new[] { -1f, 1f })
+                P(PrimitiveType.Cube, "Crochet", head, V(x * 0.06f, -0.1f, 0.08f), V(0.04f, 0.14f, 0.04f), new Color(0.1f, 0.08f, 0.06f), V(20f, 0f, 0f));
+
+            var anim = model.gameObject.AddComponent<LegSwingAnimator>();
+            anim.body = torso;
+            anim.head = head;
+            anim.strideLength = 0.9f;
+            anim.fullSpeed = 5f;
+            anim.headAttackAngle = 30f;
+            anim.bobHeight = 0.02f;
+            // Huit pattes, en deux groupes qui alternent.
+            for (int i = 0; i < 4; i++)
+                foreach (var side in new[] { -1f, 1f })
+                {
+                    var pivot = Pivot("Patte", model, V(side * 0.22f, 0.45f, 0.4f - i * 0.22f));
+                    pivot.localRotation = Quaternion.Euler(0f, side * (60f - i * 35f), 0f);
+                    var upper = P(PrimitiveType.Cube, "Cuisse", pivot, V(side * 0.3f, 0.1f, 0f), V(0.6f, 0.06f, 0.06f), body);
+                    upper.transform.localRotation = Quaternion.Euler(0f, 0f, side * 25f);
+                    P(PrimitiveType.Cube, "Tibia", pivot, V(side * 0.62f, -0.18f, 0f), V(0.06f, 0.55f, 0.06f), dark);
+                    anim.limbs.Add(new LegSwingAnimator.Limb { pivot = pivot, phaseOffset = (i + (side > 0 ? 1 : 0)) % 2 * 0.5f, amplitude = 18f });
+                }
+            return anim;
+        }
+
         /// <summary>Golem de pierre (environ 4,5 m) : jambes et bras animés, bras levés pour frapper.</summary>
         public static LegSwingAnimator BuildGolem(Transform root, Color moss, Color stone, Color eyes)
         {
@@ -325,7 +447,7 @@ namespace Imagine
         /// <summary>Les formes « longues » qui se tiennent en main (posées en biais au sol).</summary>
         public static bool IsHandHeld(ItemShape shape) =>
             shape == ItemShape.Axe || shape == ItemShape.Pickaxe || shape == ItemShape.Sword ||
-            shape == ItemShape.Dagger || shape == ItemShape.Club;
+            shape == ItemShape.Dagger || shape == ItemShape.Club || shape == ItemShape.Bow;
 
         /// <summary>
         /// Construit le modèle d'un objet, enfant de « parent ».
@@ -369,6 +491,9 @@ namespace Imagine
                 case ItemShape.Meat: Meat(root, c); break;
                 case ItemShape.Flask: Flask(root, c); break;
                 case ItemShape.Armor: ArmorPiece(root, c); break;
+                case ItemShape.Herb: Herb(root, c); break;
+                case ItemShape.Bow: Bow(root, c); break;
+                case ItemShape.Arrow: Arrows(root, c); break;
                 default: P(PrimitiveType.Cube, "Objet", root, Vector3.zero, Vector3.one * 0.3f, c); break;
             }
             return root.gameObject;
@@ -398,6 +523,42 @@ namespace Imagine
             P(PrimitiveType.Cube, "Garde", r, V(0f, 0.11f, 0f), V(0.05f, 0.04f, 0.26f), DarkMetal);
             P(PrimitiveType.Cube, "Lame", r, V(0f, 0.13f + length * 0.5f, 0f), V(0.02f, length, 0.07f), c);
             P(PrimitiveType.Cube, "Pointe", r, V(0f, 0.13f + length, 0f), V(0.02f, 0.05f, 0.05f), c, V(45f, 0f, 0f));
+        }
+
+        // L'arc se tient par le milieu : les branches montent et descendent, la corde est à l'arrière (-Z).
+        private static void Bow(Transform r, Color c)
+        {
+            P(PrimitiveType.Cylinder, "Poignée", r, Vector3.zero, V(0.045f, 0.08f, 0.045f), LeatherBrown);
+            foreach (var y in new[] { -1f, 1f })
+            {
+                P(PrimitiveType.Cube, "Branche", r, V(0f, y * 0.25f, 0.03f), V(0.035f, 0.36f, 0.035f), c, V(y * -10f, 0f, 0f));
+                P(PrimitiveType.Cube, "Pointe", r, V(0f, y * 0.47f, -0.01f), V(0.03f, 0.12f, 0.03f), Dark(c, 0.25f), V(y * -35f, 0f, 0f));
+            }
+            P(PrimitiveType.Cube, "Corde", r, V(0f, 0f, -0.045f), V(0.008f, 1.02f, 0.008f), new Color(0.9f, 0.88f, 0.8f));
+        }
+
+        /// <summary>Une flèche seule (pour les projectiles) : pointe vers +Z.</summary>
+        public static GameObject BuildArrow(Transform parent, Color fletching)
+        {
+            var root = new GameObject("Flèche").transform;
+            root.SetParent(parent, false);
+            P(PrimitiveType.Cube, "Hampe", root, Vector3.zero, V(0.02f, 0.02f, 0.7f), HandleWood);
+            P(PrimitiveType.Cube, "Pointe", root, V(0f, 0f, 0.37f), V(0.035f, 0.035f, 0.07f), DarkMetal, V(0f, 0f, 45f));
+            P(PrimitiveType.Cube, "Empenne", root, V(0f, 0f, -0.3f), V(0.07f, 0.005f, 0.1f), fletching);
+            P(PrimitiveType.Cube, "Empenne", root, V(0f, 0f, -0.3f), V(0.005f, 0.07f, 0.1f), fletching);
+            return root.gameObject;
+        }
+
+        // Un petit fagot de flèches (au sol, dans l'inventaire).
+        private static void Arrows(Transform r, Color c)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var arrow = BuildArrow(r, c).transform;
+                arrow.localPosition = V((i - 1) * 0.03f, 0f, 0f);
+                arrow.localRotation = Quaternion.Euler(0f, (i - 1) * 6f, 0f);
+                arrow.localScale = Vector3.one * 0.6f;
+            }
         }
 
         private static void Club(Transform r, Color c)
@@ -485,6 +646,14 @@ namespace Imagine
             foreach (var p in new[] { V(0f, 0f, 0f), V(0.08f, 0f, 0.03f), V(-0.04f, 0f, 0.07f), V(0.03f, 0.07f, 0.03f) })
                 P(PrimitiveType.Sphere, "Baie", r, p, Vector3.one * 0.09f, c);
             P(PrimitiveType.Cube, "Feuille", r, V(0f, 0.11f, 0.02f), V(0.1f, 0.01f, 0.06f), new Color(0.25f, 0.55f, 0.2f), V(0f, 30f, 0f));
+        }
+
+        // Un petit bouquet : trois feuilles (ou pétales) de la couleur de la plante sur une tige.
+        private static void Herb(Transform r, Color c)
+        {
+            P(PrimitiveType.Cylinder, "Tige", r, V(0f, 0.05f, 0f), V(0.02f, 0.06f, 0.02f), new Color(0.3f, 0.5f, 0.2f));
+            for (int i = 0; i < 3; i++)
+                P(PrimitiveType.Cube, "Feuille", r, V(0f, 0.12f, 0f), V(0.05f, 0.01f, 0.16f), c, V(20f, i * 60f, 0f));
         }
 
         private static void Meat(Transform r, Color c)

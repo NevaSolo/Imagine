@@ -28,6 +28,7 @@ namespace Imagine
         private CharacterController controller;
         private Health health;
         private SurvivalStats survival;
+        private PlayerBuffs buffs;
         private Vector3 velocity; // uniquement la vitesse verticale (saut / chute)
         private float airTime;    // temps passé en l'air (pour l'animation de réception)
 
@@ -86,6 +87,8 @@ namespace Imagine
                 if (jump && controller.isGrounded) jump = survival.TryUseStamina(jumpStaminaCost);
             }
             float speed = sprint ? sprintSpeed : walkSpeed;
+            if (buffs == null) buffs = GetComponent<PlayerBuffs>();
+            if (buffs != null) speed *= buffs.SpeedMultiplier; // englué dans une toile...
 
             // 3) Le personnage se tourne vers sa direction de déplacement.
             if (move.sqrMagnitude > 0.01f)
