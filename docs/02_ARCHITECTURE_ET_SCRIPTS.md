@@ -36,7 +36,8 @@ PlayerCombat ──clic──► ResourceNode.Hit() ──► Inventory.Add()
 PlayerInteractor ──E──► IInteractable.Interact()
                           ├── WorldItem       → Inventory.Add()
                           ├── CraftingStation → ouvre le menu Fabrication
-                          └── Merchant        → ouvre la boutique
+                          ├── Merchant        → ouvre la boutique (si l'étal est ouvert)
+                          └── NPCAgent        → parle au PNJ (MerchantBrain : boutique, rumeur, raison de la fermeture)
 
 CraftingSystem.Craft()  : Inventory.Remove(ingrédients) → Inventory.Add(résultat)
 BuildingSystem.Place()  : Inventory.Remove(coût) → Instantiate(prefab)
@@ -79,6 +80,9 @@ Trois idées à retenir :
 | `Animation/LegSwingAnimator` | Pattes et attaque des monstres | réutiliser une même idée avec des réglages différents |
 | `Character/PlayerRace` | Applique l'instinct de race ; `PlayerRace.Of(x)` le donne aux autres systèmes | un point d'accès unique plutôt que des cas particuliers partout (voir [06_PERSONNAGE_ET_RACES.md](06_PERSONNAGE_ET_RACES.md)) |
 | `Character/CharacterCreator` | Écran de création : pseudo, race, genre et apparence | une interface en étapes, le jeu en pause (`Time.timeScale`) |
+| `NPC/NPCAgent` | Socle des PNJ : besoins, cerveau (activités notées), marche, confiance, maison | l'**IA utilitaire** (notes + coroutines) et l'héritage (`virtual` / `override`) — voir [07_PNJ_ET_MARCHAND.md](07_PNJ_ET_MARCHAND.md) |
+| `NPC/MerchantBrain` | La journée, le stock, les voyages et les réactions des marchands (Elva, Borin…) | les classes `partial` et les classes imbriquées (une classe par activité) |
+| `Village/Merchant` | L'étal : stock réel, prix, achat / vente | séparer le **lieu** (l'étal) de la **personne** (le PNJ) |
 | `Animation/CharacterActions` | Annonce chaque action (ramasser, manger, couper…) | les **événements** pour séparer le jeu de son affichage |
 | `Animation/AnimatorBridge` | Transmet les actions à l'Animator Unity | `Animator.SetTrigger`, paramètres tolérants (voir [05_ANIMATIONS.md](05_ANIMATIONS.md)) |
 

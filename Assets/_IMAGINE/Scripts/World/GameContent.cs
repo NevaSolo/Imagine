@@ -301,12 +301,14 @@ namespace Imagine
 
         private void CreateShop()
         {
-            ShopStock.Add(new Merchant.ShopEntry { item = HealingPotion, price = 25 });
-            ShopStock.Add(new Merchant.ShopEntry { item = StoneAxe, price = 12 });
-            ShopStock.Add(new Merchant.ShopEntry { item = StonePickaxe, price = 12 });
-            ShopStock.Add(new Merchant.ShopEntry { item = IronIngot, price = 30 });
-            ShopStock.Add(new Merchant.ShopEntry { item = WaterFlask, price = 6 });
-            ShopStock.Add(new Merchant.ShopEntry { item = CookedMeat, price = 12 });
+            // Stock réel : quantité de départ / quantité quand l'étal est plein.
+            // Le marchand repart chercher de la marchandise quand il en manque trop (voir MerchantBrain).
+            ShopStock.Add(new Merchant.ShopEntry { item = HealingPotion, price = 25, quantity = 3, maxQuantity = 5 });
+            ShopStock.Add(new Merchant.ShopEntry { item = StoneAxe, price = 12, quantity = 2, maxQuantity = 4 });
+            ShopStock.Add(new Merchant.ShopEntry { item = StonePickaxe, price = 12, quantity = 2, maxQuantity = 4 });
+            ShopStock.Add(new Merchant.ShopEntry { item = IronIngot, price = 30, quantity = 3, maxQuantity = 6 });
+            ShopStock.Add(new Merchant.ShopEntry { item = WaterFlask, price = 6, quantity = 5, maxQuantity = 8 });
+            ShopStock.Add(new Merchant.ShopEntry { item = CookedMeat, price = 12, quantity = 4, maxQuantity = 8 });
         }
     }
 }

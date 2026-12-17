@@ -81,6 +81,9 @@ namespace Imagine
         /// <summary>Appelé à la mort, avec le vainqueur (peut être null).</summary>
         public event Action<GameObject> OnKilled;
 
+        /// <summary>Ce que le monstre poursuit en ce moment : le joueur, ou un PNJ exposé (marchand en voyage). Peut être null.</summary>
+        public GameObject CurrentTarget => target != null ? target.gameObject : null;
+
         /// <summary>Le monstre est-il "enragé" par la nuit ?</summary>
         public bool IsEnraged => DayNightCycle.NightFactor > 0.5f;
 
@@ -89,6 +92,8 @@ namespace Imagine
         // L'instinct du joueur compte aussi : un Elfe ou un Renard est repéré de moins loin.
         private float Detection => detectionRadius * Mathf.Lerp(1f, nightDetectionMultiplier, Night) *
                                    (playerRace != null ? playerRace.Instinct.monsterDetection : 1f);
+        // Les PNJ n'ont pas d'instinct de race : rayon de base, renforcé la nuit.
+        private float NpcDetection => detectionRadius * Mathf.Lerp(1f, nightDetectionMultiplier, Night);
         private float Damage => attackDamage * Mathf.Lerp(1f, nightDamageMultiplier, Night);
         private float ChaseSpeed => chaseSpeed * Mathf.Lerp(1f, nightSpeedMultiplier, Night);
 
@@ -96,6 +101,10 @@ namespace Imagine
         private Transform player;
         private Health playerHealth;
         private PlayerRace playerRace;
+        // Cible actuelle : le joueur OU un PNJ exposé (hors du village).
+        private Transform target;
+        private Health targetHealth;
+        private NPCAgent targetNpc;
         private Vector3 home;
         private Vector3 wanderTarget;
         private float stateTimer;
@@ -135,15 +144,15 @@ namespace Imagine
         {
             if (CurrentState == State.Dead) return;
 
-            bool playerAvailable = player != null && playerHealth != null && !playerHealth.IsDead;
-            float distToPlayer = playerAvailable ? FlatDistance(transform.position, player.position) : float.MaxValue;
+            bool hasTarget = TargetValid();
+            float distToTarget = hasTarget ? FlatDistance(transform.position, target.position) : float.MaxValue;
             float distToHome = FlatDistance(transform.position, home);
 
             switch (CurrentState)
             {
                 case State.Idle:
                     Move(Vector3.zero, 0f);
-                    if (distToPlayer < Detection) { SpotPlayer(); break; }
+                    if (TryAcquireTarget()) { SpotTarget(); break; }
                     stateTimer -= Time.deltaTime;
                     if (stateTimer <= 0f)
                     {
@@ -154,7 +163,7 @@ namespace Imagine
                     break;
 
                 case State.Wander:
-                    if (distToPlayer < Detection) { SpotPlayer(); break; }
+                    if (TryAcquireTarget()) { SpotTarget(); break; }
                     if (MoveTowards(wanderTarget, moveSpeed))
                     {
                         CurrentState = State.Idle;
@@ -163,21 +172,28 @@ namespace Imagine
                     break;
 
                 case State.Chase:
-                    if (distToHome > leashRadius || distToPlayer > Detection * 1.5f) { CurrentState = State.Return; break; }
-                    if (distToPlayer <= attackRange) { CurrentState = State.Attack; break; }
-                    MoveTowards(player.position, ChaseSpeed);
+                    float loseRadius = (targetNpc != null ? NpcDetection : Detection) * 1.5f;
+                    if (!hasTarget || distToHome > leashRadius || distToTarget > loseRadius)
+                    {
+                        ClearTarget();
+                        CurrentState = State.Return;
+                        break;
+                    }
+                    if (distToTarget <= attackRange) { CurrentState = State.Attack; break; }
+                    MoveTowards(target.position, ChaseSpeed);
                     break;
 
                 case State.Attack:
-                    if (distToPlayer > attackRange * 1.2f) { CurrentState = State.Chase; break; }
+                    if (!hasTarget) { ClearTarget(); CurrentState = State.Return; break; }
+                    if (distToTarget > attackRange * 1.2f) { CurrentState = State.Chase; break; }
                     Move(Vector3.zero, 0f);
-                    Face(player.position);
+                    Face(target.position);
                     if (Time.time >= nextAttackTime)
                     {
                         nextAttackTime = Time.time + attackCooldown;
                         LastAttackTime = Time.time;
-                        playerHealth.TakeDamage(Damage, gameObject);
-                        CharacterActions.Trigger(this, ActionType.Attack, player.gameObject);
+                        targetHealth.TakeDamage(Damage, gameObject);
+                        CharacterActions.Trigger(this, ActionType.Attack, target.gameObject);
                         StartCoroutine(Punch(1.12f));
                     }
                     break;
@@ -192,6 +208,48 @@ namespace Imagine
                     break;
             }
         }
+
+        // ---------- Cible (joueur ou PNJ) ----------
+
+        private bool TargetValid()
+        {
+            if (target == null || targetHealth == null || targetHealth.IsDead) return false;
+            // Un PNJ rentré au village (ou caché chez lui) n'est plus une proie.
+            if (targetNpc != null && (!targetNpc.Exposed || targetNpc.Hidden)) return false;
+            return true;
+        }
+
+        /// <summary>Cherche une proie : le joueur d'abord, sinon un PNJ exposé (hors du village).</summary>
+        private bool TryAcquireTarget()
+        {
+            if (player != null && playerHealth != null && !playerHealth.IsDead &&
+                FlatDistance(transform.position, player.position) < Detection)
+            {
+                SetTarget(player, playerHealth, null);
+                return true;
+            }
+
+            float radius = NpcDetection;
+            foreach (var npc in NPCAgent.All)
+            {
+                if (npc == null || !npc.Exposed || npc.Hidden || npc.Health == null || npc.Health.IsDead) continue;
+                if (FlatDistance(transform.position, npc.transform.position) < radius)
+                {
+                    SetTarget(npc.transform, npc.Health, npc);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void SetTarget(Transform t, Health h, NPCAgent npc)
+        {
+            target = t;
+            targetHealth = h;
+            targetNpc = npc;
+        }
+
+        private void ClearTarget() => SetTarget(null, null, null);
 
         // ---------- Déplacement ----------
 
@@ -234,24 +292,34 @@ namespace Imagine
 
         // ---------- Dégâts & mort ----------
 
-        /// <summary>Le monstre repère le joueur : il rugit puis le poursuit.</summary>
-        private void SpotPlayer()
+        /// <summary>Le monstre repère sa cible (joueur ou PNJ) : il rugit puis la poursuit.</summary>
+        private void SpotTarget()
         {
             CurrentState = State.Chase;
-            CharacterActions.Trigger(this, ActionType.Roar, player != null ? player.gameObject : null);
+            CharacterActions.Trigger(this, ActionType.Roar, target != null ? target.gameObject : null);
         }
 
         private void OnHurt(float amount, GameObject source)
         {
             if (source != null) LastAttacker = source;
-            // Un monstre frappé riposte même s'il n'avait pas vu le joueur.
-            if (CurrentState == State.Idle || CurrentState == State.Wander) CurrentState = State.Chase;
+
+            // Un monstre frappé riposte contre celui qui l'a frappé, même s'il n'avait rien vu.
+            // (Un joueur qui frappe un loup en train d'attaquer le marchand détourne son attention : c'est le sauvetage.)
+            bool busyWithNpc = targetNpc != null && source != null && source.CompareTag("Player");
+            if (CurrentState == State.Idle || CurrentState == State.Wander || busyWithNpc)
+            {
+                Health sourceHealth = source != null ? source.GetComponent<Health>() : null;
+                if (sourceHealth != null) SetTarget(source.transform, sourceHealth, source.GetComponent<NPCAgent>());
+                else if (player != null) SetTarget(player, playerHealth, null);
+                CurrentState = State.Chase;
+            }
             StartCoroutine(Punch(0.88f));
         }
 
         private void Die()
         {
             CurrentState = State.Dead;
+            ClearTarget();
             MessageLog.Add($"{displayName} vaincu !", MessageLog.Good);
             DropLoot();
             OnKilled?.Invoke(LastAttacker);
@@ -290,6 +358,7 @@ namespace Imagine
             yield return new WaitForSeconds(respawnTime);
 
             transform.position = home;
+            ClearTarget();
             HealthComponent.ResetHealth();
             SetVisible(true);
             CurrentState = State.Idle;

@@ -18,6 +18,12 @@ namespace Imagine
         [Tooltip("Multiplicateur des dégâts reçus (1 = normal). Utilisé par l'instinct de race (ex : Drakéide la nuit).")]
         public float damageTakenMultiplier = 1f;
 
+        [Tooltip("Ne peut pas mourir : la vie ne descend jamais sous 1 (PNJ importants comme le marchand).")]
+        public bool cannotDie = false;
+
+        [Tooltip("Les joueurs ne peuvent pas le blesser (villageois, enfants, animaux du village).")]
+        public bool protectedFromPlayers = false;
+
         public float Max => maxHealth;
         public float Current { get; private set; }
         public bool IsDead => Current <= 0f;
@@ -29,6 +35,10 @@ namespace Imagine
         public event Action OnDied;
         /// <summary>Appelé à chaque changement de vie (utile pour l'interface).</summary>
         public event Action OnChanged;
+        /// <summary>Un joueur a tenté de frapper un personnage protégé (aucun dégât) : (le joueur).</summary>
+        public event Action<GameObject> OnProtectedHit;
+
+        private float MinHealth => cannotDie ? 1f : 0f;
 
         private void Awake()
         {
@@ -46,9 +56,14 @@ namespace Imagine
         public void TakeDamage(float amount, GameObject source)
         {
             if (IsDead || amount <= 0f) return;
+            if (protectedFromPlayers && source != null && source.CompareTag("Player"))
+            {
+                OnProtectedHit?.Invoke(source);
+                return;
+            }
 
             float finalDamage = amount * Mathf.Max(0f, damageTakenMultiplier) * (1f - Mathf.Clamp01(armor));
-            Current = Mathf.Max(0f, Current - finalDamage);
+            Current = Mathf.Max(MinHealth, Current - finalDamage);
 
             OnDamaged?.Invoke(finalDamage, source);
             OnChanged?.Invoke();
@@ -63,7 +78,7 @@ namespace Imagine
         public void Drain(float amount)
         {
             if (IsDead || amount <= 0f) return;
-            Current = Mathf.Max(0f, Current - amount);
+            Current = Mathf.Max(MinHealth, Current - amount);
             OnChanged?.Invoke();
             if (IsDead) OnDied?.Invoke();
         }

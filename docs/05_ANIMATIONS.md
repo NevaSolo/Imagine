@@ -48,12 +48,27 @@ Ces deux composants sont déjà posés par le générateur de scène sur : **le 
 | `Smith` | joueur | `CraftingSystem` (forge) | *Blacksmith* |
 | `Cook` | joueur | `CraftingSystem` (feu de camp) | *Cooking* / *Kneeling* |
 | `Build` | joueur | `BuildingSystem` | *Hammering* |
-| `Talk` | joueur | `Merchant` | *Talking* |
+| `Talk` | joueur, PNJ | `Merchant`, `NPCAgent` (parler à un PNJ), `MerchantBrain` (négocier en voyage) | *Talking* |
 | `OpenChest` | joueur | `StorageChest` | *Opening* / *Kneeling* |
 | `Offering` | joueur | `UniqueMonsterEvent` (autel) | *Kneeling* / *Praying* |
-| `Greet` | PNJ | `Merchant` | *Waving* |
+| `Greet` | PNJ | `Merchant`, `MerchantBrain` (un joueur approche) | *Waving* |
 | `Trade` | PNJ | `Merchant` (achat / vente) | *Handing Over* |
-| `Roar` | monstres | `MonsterAI` (repère le joueur) | *Roar* / *Howl* |
+| `Roar` | monstres | `MonsterAI` (repère sa cible) | *Roar* / *Howl* |
+| `Sleep` | PNJ | `MerchantBrain` (rentre dormir) | *Lying Down* |
+| `WakeUp` | PNJ | `MerchantBrain` (se lève, s'étire) | *Waking* / *Stretching* |
+| `Sit` | PNJ | `MerchantBrain` (tabouret, repas, feu du soir) | *Sitting* |
+| `OpenStall` / `CloseStall` | PNJ | `MerchantBrain` (ouvre / ferme l'étal) | *Pulling* / *Box Lifting* |
+| `Stock` | PNJ | `MerchantBrain` (installe / range la marchandise) | *Picking Up* / *Placing* |
+| `CountGold` | PNJ | `MerchantBrain` (avare : plus souvent) | *Counting* |
+| `CallOut` | PNJ | `MerchantBrain` (interpelle les passants) | *Shouting* |
+| `Wave` | PNJ | `MerchantBrain` (au revoir) | *Waving* |
+| `Point` | PNJ | `NPCAgent` (un joueur l'a frappé) | *Pointing* |
+| `Worry` | PNJ | `MerchantBrain` (monstre au village) | *Looking Around* |
+| `Flee` | PNJ | `MerchantBrain` (début de la fuite) | *Scared* / *Running* |
+| `CallForHelp` | PNJ | `MerchantBrain` (attaqué sur la route) | *Yelling* |
+| `LoadCart` / `UnloadCart` | PNJ | `MerchantBrain` (voyage de réapprovisionnement) | *Box Lifting* |
+| `HarnessAnimal` | PNJ | `MerchantBrain` (avant le départ) | *Pulling* |
+| `Announce` | PNJ | `MerchantBrain` (départ, « Nouvel arrivage ! ») | *Shouting* / *Talking* |
 
 Chaque action a une durée indicative dans `CharacterActions.DefaultDuration` : ajuste-la à la longueur de tes clips.
 

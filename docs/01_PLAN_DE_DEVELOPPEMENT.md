@@ -46,7 +46,7 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☑ Attaque au corps à corps — `PlayerCombat`
 - ☑ Monstre avec IA (patrouille, poursuite, attaque, retour, butin, réapparition) — `MonsterAI`
 - ☑ Construction avec fantôme, grille, rotation, coût — `BuildingSystem`
-- ☑ Marché du village (achat/vente) — `Merchant` ; la marchande est un personnage animé
+- ☑ Marché du village (achat/vente) — `Merchant` ; la marchande est un PNJ qui vit sa journée (voir plus bas)
 - ☑ Loups et golem en formes simples, animés (pattes, queue, bras levés et morsure à l'attaque) — `LegSwingAnimator`
 - ☐ **À toi** : NavMesh pour que les monstres contournent les obstacles (doc 03)
 - ☐ **À toi** : esquive / roulade, blocage au bouclier, endurance
@@ -81,9 +81,22 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☐ **À toi** : le système d'apprentissage (débloquer les apprentissages de prédilection de chaque race)
 - ☐ **À toi** : changer d'apparence chez un PNJ du village
 
+## PNJ — Les marchands Elva et Borin (fourni)
+
+- ☑ Socle commun des PNJ : besoins, personnalité, choix d'activité par notes, déplacement, confiance, bulles — `NPCAgent`, `NPCActivity`, `NPCPersonality`, `NPCSpeech`
+- ☑ La journée d'Elva : réveil, ouverture de l'étal, repas, puits, fermeture, soirée au feu, sommeil — `MerchantBrain`
+- ☑ Stock réel, ruptures et prix qui suivent le stock, la personnalité et la confiance — `Merchant`
+- ☑ Voyages de réapprovisionnement (carrière, forêt, village hors carte), annoncés la veille
+- ☑ Dangers : abri au village ; sur la route, fuite, appel à l'aide, sauvetage récompensé, marchandise perdue, convalescence
+- ☑ Réactions aux joueurs : salut, pseudo des fidèles, exploits, arme, interpellation, au revoir, méfiance — `NPCLines`
+- ☑ Sauvegarde : stock, confiance, blessure, voyage prévu
+- ☑ Plusieurs marchands, chacun décrit par une fiche (`MerchantSetup`) : Elva (marchande humaine) et Borin (armurier nain)
+- ☐ **À toi** : sa famille (remplaçant à l'étal), la charrette et l'âne, les contrats d'escorte et de recherche
+- ☐ **À toi** : les autres PNJ (villageois, enfants, animaux, forgeron, aubergiste, Ancien) — voir [07_PNJ_ET_MARCHAND.md](07_PNJ_ET_MARCHAND.md)
+
 ## Bonus — Animations (structure fournie)
 
-- ☑ Chaque action du jeu est annoncée (30 actions : récolte, survie, fabrication, combat, PNJ, monstres) — `CharacterActions`, `ActionType`
+- ☑ Chaque action du jeu est annoncée (47 actions : récolte, survie, fabrication, combat, PNJ, monstres) — `CharacterActions`, `ActionType`
 - ☑ Pont vers l'Animator Unity (Triggers + vitesse, au sol, mort, arme en main) — `AnimatorBridge`
 - ☐ **À toi** : importer les clips (Mixamo) et créer l'Animator Controller — voir [05_ANIMATIONS.md](05_ANIMATIONS.md)
 

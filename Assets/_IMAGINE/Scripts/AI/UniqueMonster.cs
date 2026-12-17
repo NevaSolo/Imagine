@@ -43,7 +43,7 @@ namespace Imagine
         private void HandleKilled(GameObject killer)
         {
             string killerName = PlayerIdentity.NameOf(killer);
-            WorldState.MarkMonsterDefeated(uniqueId, killerName);
+            WorldState.MarkMonsterDefeated(uniqueId, killerName, title);
 
             // 🌐 En multijoueur : ce message sera envoyé par le serveur à TOUS les joueurs connectés.
             MessageLog.Add($"★ {title} a été vaincu par {killerName} ! Il ne reviendra jamais.", UniqueColors.Gold);

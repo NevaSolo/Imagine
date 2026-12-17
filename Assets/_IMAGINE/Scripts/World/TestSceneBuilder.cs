@@ -164,7 +164,9 @@ namespace Imagine
             House(village, new Vector3(15f, 0f, -10f));
             House(village, new Vector3(-4f, 0f, 16f));
 
-            MarketStall(village, new Vector3(6f, 0f, -2f));
+            // Les marchands : chacun a son étal, sa maison, son stock, sa personnalité et ses routes.
+            CreateMerchant(village, ElvaSetup());
+            CreateMerchant(village, BorinSetup());
 
             // Stations de fabrication et feu de camp : ce sont les MÊMES bâtiments que le joueur peut construire.
             BuildingSystem.Spawn(Content.Workbench, new Vector3(-6f, 0f, -2f), Quaternion.Euler(0f, 90f, 0f), village);
@@ -194,40 +196,255 @@ namespace Imagine
             Visuals.Primitive(PrimitiveType.Cube, "Fenêtre", house, new Vector3(1.6f, 1.8f, 2.01f), new Vector3(0.8f, 0.7f, 0.05f), new Color(0.6f, 0.8f, 0.95f), false);
         }
 
-        private void MarketStall(Transform parent, Vector3 position)
+        // ------------------------------------------------------------------ Marchands
+
+        /// <summary>
+        /// Fiche d'un marchand : tout ce qui le distingue des autres.
+        /// Pour ajouter un marchand : écris une fonction comme ElvaSetup / BorinSetup, puis appelle CreateMerchant.
+        /// (Voir docs/07_PNJ_ET_MARCHAND.md.)
+        /// </summary>
+        private class MerchantSetup
         {
-            var stall = new GameObject("Marché").transform;
+            public string id;                 // unique : sert à la sauvegarde
+            public string name;               // « Elva »
+            public string shopName;           // titre de la boutique : « Marchande Elva »
+            public string role = "Marchand";
+            public bool feminine;
+            public string raceId = "humain";
+            public HumanoidLook look;
+            public NPCPersonality personality = new NPCPersonality();
+            public float maxHealth = 60f;
+
+            public Vector3 housePosition;     // une des maisons du village (voir CreateVillage)
+            public Vector3 stallPosition;
+            public float? stallYaw;           // null = le comptoir regarde la place
+            public Color canopyColor = new Color(0.75f, 0.2f, 0.2f);
+            public Color[] crateColors = { new Color(0.9f, 0.15f, 0.3f), new Color(0.52f, 0.52f, 0.5f), new Color(1f, 0.83f, 0.25f) };
+
+            public Vector3 wellSpot;          // où il se place pour boire (deux marchands ne se bousculent pas)
+            public Vector3 campfireSpot;
+
+            public List<Merchant.ShopEntry> stock = new List<Merchant.ShopEntry>();
+            public List<MerchantDestination> destinations = new List<MerchantDestination>();
+        }
+
+        private static List<Vector3> Route(params Vector3[] points) => new List<Vector3>(points);
+        private static Vector3 P(float x, float z) => new Vector3(x, 0f, z);
+
+        private static Merchant.ShopEntry Sells(ItemData item, int price, int quantity, int maxQuantity) =>
+            new Merchant.ShopEntry { item = item, price = price, quantity = quantity, maxQuantity = maxQuantity };
+
+        /// <summary>Elva, marchande humaine : bavarde, plutôt généreuse, un peu peureuse, travailleuse.</summary>
+        private MerchantSetup ElvaSetup()
+        {
+            var setup = new MerchantSetup
+            {
+                id = "marchande_elva",
+                name = "Elva",
+                shopName = "Marchande Elva",
+                role = "Marchande",
+                feminine = true,
+                raceId = "humain",
+                look = new HumanoidLook
+                {
+                    skin = new Color(0.8f, 0.6f, 0.45f),
+                    shirt = new Color(0.45f, 0.28f, 0.6f),
+                    pants = new Color(0.3f, 0.2f, 0.35f),
+                    shoes = new Color(0.25f, 0.18f, 0.12f),
+                    hair = new Color(0.55f, 0.35f, 0.15f),
+                    dress = true,
+                    feminine = true,
+                    hairStyle = HairStyle.Ponytail,
+                },
+                personality = new NPCPersonality { talkative = 0.75f, greed = 0.35f, courage = 0.4f, diligence = 0.7f },
+                housePosition = P(15f, -10f),     // maison sud-est
+                stallPosition = P(6f, -2f),
+                stallYaw = -90f,
+                wellSpot = P(4f, 4.4f),           // devant le puits (4, 6)
+                campfireSpot = P(1.6f, 1.6f),     // près du feu de camp (0, 3)
+            };
+
+            // Potions, outils, provisions (voir GameContent.CreateShop).
+            setup.stock = Content.ShopStock.ConvertAll(e => Sells(e.item, e.price, e.quantity, e.maxQuantity));
+
+            setup.destinations.Add(new MerchantDestination
+            {
+                id = "carriere",
+                displayName = "la carrière",
+                route = Route(P(-7f, 6f), P(-9f, 14f), P(-16f, 20f), P(-28f, 29f), P(-38f, 35f), P(-44f, 40f)),
+                // Plus sûre : elle s'arrête à l'entrée de la carrière, loin des loups.
+                safeRoute = Route(P(-7f, 6f), P(-9f, 14f), P(-16f, 20f), P(-28f, 29f), P(-35f, 31f)),
+                hoursThere = 1.5f,
+                supplies = new List<ItemData> { Content.IronIngot, Content.StonePickaxe },
+            });
+            setup.destinations.Add(new MerchantDestination
+            {
+                id = "foret",
+                displayName = "la forêt",
+                route = Route(P(9f, 2f), P(18f, 4f), P(27f, 6f), P(38f, 6f), P(46f, 4f)),
+                safeRoute = Route(P(9f, 2f), P(18f, 4f), P(27f, 6f), P(34f, 6f)),
+                hoursThere = 1.5f,
+                supplies = new List<ItemData> { Content.StoneAxe, Content.CookedMeat },
+            });
+            setup.destinations.Add(new MerchantDestination
+            {
+                id = "village_lointain",
+                displayName = "le village de Brumeval",
+                route = Route(P(2f, -8f), P(0f, -30f), P(0f, -70f), P(0f, -115f)),
+                offMap = true,   // hors de la carte : elle disparaît au bout de la route
+                hoursThere = 4f,
+                supplies = new List<ItemData> { Content.HealingPotion, Content.WaterFlask, Content.CookedMeat },
+            });
+            return setup;
+        }
+
+        /// <summary>Borin, armurier nain : solitaire, avare, courageux, assez travailleur. Il va chercher son fer AU FOND de la carrière.</summary>
+        private MerchantSetup BorinSetup()
+        {
+            // Un vrai Nain : on part du premier modèle de la race (petit, large, barbu) et on lui met un tablier de cuir.
+            HumanoidLook look;
+            RaceData dwarf = RaceCatalog.Find("nain");
+            if (dwarf != null && dwarf.presets.Count > 0)
+            {
+                CharacterAppearance appearance = dwarf.presets[0].Clone();
+                appearance.outfit = new Color(0.36f, 0.24f, 0.15f); // tablier de forgeron
+                appearance.pants = new Color(0.22f, 0.2f, 0.2f);
+                look = appearance.ToLook(dwarf);
+            }
+            else
+            {
+                look = new HumanoidLook { heightScale = 0.84f, widthScale = 1.2f, beard = true, shirt = new Color(0.36f, 0.24f, 0.15f) };
+            }
+
+            var setup = new MerchantSetup
+            {
+                id = "armurier_borin",
+                name = "Borin",
+                shopName = "Armurerie de Borin",
+                role = "Armurier",
+                feminine = false,
+                raceId = "nain",
+                look = look,
+                personality = new NPCPersonality { talkative = 0.25f, greed = 0.75f, courage = 0.85f, diligence = 0.6f },
+                maxHealth = 90f,                   // un Nain encaisse mieux les coups
+                housePosition = P(-15f, -9f),      // maison sud-ouest, près de la forge
+                stallPosition = P(-9.5f, -4.5f),   // à côté de l'établi et de la forge
+                canopyColor = new Color(0.3f, 0.32f, 0.36f),
+                crateColors = new[] { new Color(0.55f, 0.57f, 0.6f), new Color(0.45f, 0.3f, 0.18f), new Color(0.35f, 0.36f, 0.38f) },
+                wellSpot = P(4f, 7.6f),            // de l'autre côté du puits
+                campfireSpot = P(-1.6f, 1.8f),
+            };
+
+            setup.stock.Add(Sells(Content.WoodenClub, 15, 3, 4));
+            setup.stock.Add(Sells(Content.IronSword, 75, 1, 3));
+            setup.stock.Add(Sells(Content.IronPickaxe, 60, 1, 3));
+            setup.stock.Add(Sells(Content.LeatherArmor, 45, 2, 3));
+
+            setup.destinations.Add(new MerchantDestination
+            {
+                id = "carriere",
+                displayName = "la carrière",
+                // Courageux : il va jusqu'au cœur de la carrière, là où rôdent les loups.
+                route = Route(P(-4f, 1f), P(-5f, 8f), P(-9f, 14f), P(-16f, 20f), P(-28f, 29f), P(-38f, 35f), P(-46f, 42f)),
+                safeRoute = Route(P(-4f, 1f), P(-5f, 8f), P(-9f, 14f), P(-16f, 20f), P(-28f, 29f), P(-35f, 31f)),
+                hoursThere = 2f,
+                supplies = new List<ItemData> { Content.IronSword, Content.IronPickaxe },
+            });
+            setup.destinations.Add(new MerchantDestination
+            {
+                id = "chasseurs",
+                displayName = "le camp des chasseurs de la forêt",
+                route = Route(P(-4f, 1f), P(9f, 2f), P(18f, 4f), P(27f, 6f), P(38f, 6f), P(46f, 4f)),
+                safeRoute = Route(P(-4f, 1f), P(9f, 2f), P(18f, 4f), P(27f, 6f), P(34f, 6f)),
+                hoursThere = 1.5f,
+                supplies = new List<ItemData> { Content.LeatherArmor, Content.WoodenClub },
+            });
+            return setup;
+        }
+
+        /// <summary>Construit l'étal du marchand (comptoir, poteaux, toile, caisses) et sa boutique.</summary>
+        private Transform MarketStall(Transform parent, MerchantSetup setup, out Merchant merchant)
+        {
+            var stall = new GameObject($"Étal de {setup.name}").transform;
             stall.SetParent(parent, false);
-            stall.position = position;
-            stall.rotation = Quaternion.Euler(0f, -90f, 0f); // comptoir tourné vers la place
+            stall.position = setup.stallPosition;
+            Vector3 toCenter = VillageCenter - setup.stallPosition;
+            toCenter.y = 0f;
+            stall.rotation = setup.stallYaw.HasValue
+                ? Quaternion.Euler(0f, setup.stallYaw.Value, 0f)
+                : Quaternion.LookRotation(toCenter); // comptoir tourné vers la place
 
             Visuals.Primitive(PrimitiveType.Cube, "Comptoir", stall, new Vector3(0, 0.5f, 0), new Vector3(3f, 1f, 1f), Wood);
             foreach (var x in new[] { -1.4f, 1.4f })
                 foreach (var z in new[] { -1f, 0.6f })
                     Visuals.Primitive(PrimitiveType.Cylinder, "Poteau", stall, new Vector3(x, 1.25f, z), new Vector3(0.1f, 1.25f, 0.1f), Wood);
-            Visuals.Primitive(PrimitiveType.Cube, "Toile", stall, new Vector3(0, 2.55f, -0.2f), new Vector3(3.4f, 0.1f, 2.2f), new Color(0.75f, 0.2f, 0.2f), false);
+            Visuals.Primitive(PrimitiveType.Cube, "Toile", stall, new Vector3(0, 2.55f, -0.2f), new Vector3(3.4f, 0.1f, 2.2f), setup.canopyColor, false);
             // Marchandises
-            Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(-0.8f, 1.15f, 0), Vector3.one * 0.3f, new Color(0.9f, 0.15f, 0.3f), false);
-            Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(0.2f, 1.15f, 0), Vector3.one * 0.3f, Rock, false);
-            Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(0.9f, 1.15f, 0), Vector3.one * 0.3f, new Color(1f, 0.83f, 0.25f), false);
-            // La marchande, derrière son comptoir (elle respire et bouge un peu grâce à HumanoidAnimator).
-            HumanoidRig merchantRig = ModelFactory.BuildHumanoid(stall, new HumanoidLook
-            {
-                skin = new Color(0.8f, 0.6f, 0.45f),
-                shirt = new Color(0.45f, 0.28f, 0.6f),
-                pants = new Color(0.3f, 0.2f, 0.35f),
-                shoes = new Color(0.25f, 0.18f, 0.12f),
-                hair = new Color(0.55f, 0.35f, 0.15f),
-                dress = true,
-            });
-            merchantRig.transform.localPosition = new Vector3(0f, 0f, -0.9f);
-            merchantRig.gameObject.AddComponent<HumanoidAnimator>();
+            float[] crateX = { -0.8f, 0.2f, 0.9f };
+            for (int i = 0; i < crateX.Length; i++)
+                Visuals.Primitive(PrimitiveType.Cube, "Caisse", stall, new Vector3(crateX[i], 1.15f, 0), Vector3.one * 0.3f,
+                                  setup.crateColors[i % setup.crateColors.Length], false);
 
-            var merchant = stall.gameObject.AddComponent<Merchant>();
-            merchant.merchantName = "Marchande Elva";
+            merchant = stall.gameObject.AddComponent<Merchant>();
+            merchant.merchantName = setup.shopName;
             merchant.currency = Content.Gold;
-            merchant.stock = new List<Merchant.ShopEntry>(Content.ShopStock);
-            AddAnimationHooks(stall.gameObject); // salut et échanges de la marchande
+            merchant.stock = setup.stock; // liste propre à ce marchand : chacun a ses quantités
+            AddAnimationHooks(stall.gameObject);
+            return stall;
+        }
+
+        /// <summary>
+        /// Crée un marchand complet : son étal, son corps (modèle animé) et son cerveau (MerchantBrain).
+        /// Il vit sa journée tout seul : voir MerchantBrain et docs/07_PNJ_ET_MARCHAND.md.
+        /// </summary>
+        private void CreateMerchant(Transform parent, MerchantSetup setup)
+        {
+            Transform stall = MarketStall(parent, setup, out Merchant shop);
+
+            var npc = new GameObject($"{setup.name} ({setup.role.ToLower()})");
+            npc.transform.SetParent(parent, false);
+
+            // Porte de la maison : les maisons regardent la place (voir House).
+            Vector3 toCenter = VillageCenter - setup.housePosition;
+            toCenter.y = 0f;
+            Vector3 door = setup.housePosition + toCenter.normalized * 2.8f;
+            npc.transform.position = door + Vector3.up * 0.1f;
+
+            // Le corps : plus petit pour un Nain (le modèle est déjà mis à l'échelle de sa race).
+            float size = setup.look != null ? setup.look.heightScale : 1f;
+            var controller = npc.AddComponent<CharacterController>();
+            controller.height = 1.75f * size;
+            controller.radius = 0.3f;
+            controller.center = new Vector3(0f, 0.88f * size, 0f);
+
+            var health = npc.AddComponent<Health>();
+            health.SetMax(setup.maxHealth);
+            AddAnimationHooks(npc);
+            var speech = npc.AddComponent<NPCSpeech>();
+            speech.bubbleHeight = 2.15f * size;
+
+            // Le modèle (respire, marche et court grâce à HumanoidAnimator).
+            HumanoidRig rig = ModelFactory.BuildHumanoid(npc.transform, setup.look ?? new HumanoidLook());
+            rig.gameObject.AddComponent<HumanoidAnimator>();
+
+            var brain = npc.AddComponent<MerchantBrain>();
+            brain.npcId = setup.id;
+            brain.npcName = setup.name;
+            brain.role = setup.role;
+            brain.feminine = setup.feminine;
+            brain.raceId = setup.raceId;
+            brain.personality = setup.personality;
+
+            brain.homeDoor = door;
+            brain.homeInside = setup.housePosition + Vector3.up * 0.1f;
+            brain.shop = shop;
+            brain.stallSpot = stall.TransformPoint(new Vector3(0f, 0f, -0.9f)); // derrière le comptoir
+            brain.stallLookAt = stall.position + stall.forward * 4f;            // vers la place
+            brain.stallTransform = stall;                                       // pour contourner le comptoir
+            brain.wellSpot = setup.wellSpot;
+            brain.campfireSpot = setup.campfireSpot;
+            brain.villageCenter = VillageCenter;
+            brain.destinations.AddRange(setup.destinations);
         }
 
         // ------------------------------------------------------------------ Forêt

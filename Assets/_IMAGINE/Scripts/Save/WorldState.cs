@@ -23,6 +23,7 @@ namespace Imagine
         public string monsterId;
         public string defeatedBy;
         public string defeatedAt;
+        public string monsterTitle;    // nom affiché (les PNJ en parlent)
     }
 
     [Serializable]
@@ -69,7 +70,10 @@ namespace Imagine
         public static bool IsMonsterDefeated(string monsterId) =>
             Data.defeatedUniqueMonsters.Exists(m => m.monsterId == monsterId);
 
-        public static void MarkMonsterDefeated(string monsterId, string defeatedBy)
+        /// <summary>Tous les monstres uniques vaincus (les PNJ commentent les exploits).</summary>
+        public static IReadOnlyList<DefeatedMonsterRecord> DefeatedMonsters => Data.defeatedUniqueMonsters;
+
+        public static void MarkMonsterDefeated(string monsterId, string defeatedBy, string monsterTitle = null)
         {
             if (IsMonsterDefeated(monsterId)) return;
             Data.defeatedUniqueMonsters.Add(new DefeatedMonsterRecord
@@ -77,6 +81,7 @@ namespace Imagine
                 monsterId = monsterId,
                 defeatedBy = defeatedBy,
                 defeatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                monsterTitle = monsterTitle,
             });
             Save();
         }

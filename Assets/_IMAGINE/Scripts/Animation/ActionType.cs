@@ -59,5 +59,24 @@ namespace Imagine
 
         // --- Monstres
         Roar = 80,       // repère le joueur / s'éveille
+
+        // --- PNJ : vie quotidienne (marchand, villageois)
+        Sleep = 90,          // s'endormir
+        Sit = 91,            // s'asseoir (tabouret, banc, feu du soir)
+        OpenStall = 92,      // ouvrir l'étal (retirer la bâche, sortir les caisses)
+        CloseStall = 93,     // fermer l'étal
+        Stock = 94,          // installer / ranger la marchandise
+        CountGold = 95,      // compter son or
+        CallOut = 96,        // crier pour attirer les clients
+        Wave = 97,           // faire au revoir de la main
+        Point = 98,          // montrer du doigt
+        Worry = 99,          // s'inquiéter, regarder autour de soi
+        Flee = 100,          // s'enfuir (début de la fuite)
+        LoadCart = 101,      // charger la charrette
+        UnloadCart = 102,    // décharger la charrette
+        HarnessAnimal = 103, // atteler l'âne / le cheval
+        Announce = 104,      // annoncer à voix haute (« Nouvel arrivage ! »)
+        CallForHelp = 105,   // appeler à l'aide
+        WakeUp = 106,        // se réveiller, s'étirer
     }
 }

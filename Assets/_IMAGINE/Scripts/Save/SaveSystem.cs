@@ -12,7 +12,8 @@ namespace Imagine
     ///   [F5] sauvegarder   [F9] charger   + sauvegarde automatique toutes les 2 minutes et en quittant.
     ///
     /// Ce qui est sauvegardé : position, vie, faim, soif, endurance, inventaire (avec l'usure),
-    /// équipement, jour et heure, bâtiments construits par le joueur (et le contenu des coffres).
+    /// équipement, jour et heure, bâtiments construits par le joueur (et le contenu des coffres),
+    /// PNJ (stock du marchand, confiance envers chaque joueur, blessure, voyage prévu).
     /// Ce qui ne l'est pas (volontairement) : monstres, ressources, objets au sol — ils réapparaissent.
     ///
     /// Le fichier est dans Application.persistentDataPath (sous Windows :
@@ -118,6 +119,14 @@ namespace Imagine
                 data.buildings.Add(b);
             }
 
+            // PNJ (marchand : stock, confiance, blessure, voyage prévu)
+            foreach (var npc in FindObjectsByType<NPCAgent>(FindObjectsSortMode.None))
+            {
+                var save = new NPCSave();
+                npc.CaptureState(save);
+                data.npcs.Add(save);
+            }
+
             try
             {
                 File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
@@ -217,6 +226,16 @@ namespace Imagine
             // (ex : une vieille sauvegarde d'avant un duel perdu, ou un monde réinitialisé).
             if (identity != null) UniqueItemTracker.PurgeNotOwned(playerInventory, identity.PlayerId);
             UniqueItemTracker.Suspended = false;
+
+            // PNJ
+            if (data.npcs != null)
+            {
+                foreach (var npc in FindObjectsByType<NPCAgent>(FindObjectsSortMode.None))
+                {
+                    NPCSave save = data.npcs.Find(n => n.npcId == npc.npcId);
+                    if (save != null) npc.RestoreState(save);
+                }
+            }
 
             MessageLog.Add($"Partie chargée ({data.savedAt}).", MessageLog.Good);
             return true;

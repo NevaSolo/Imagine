@@ -71,6 +71,7 @@ L'éclairage est physique (HDRP) : soleil en lux, lampes en lumens, ciel *Physic
 | F5 / F9 | Sauvegarder / charger (sauvegarde auto toutes les 2 min et en quittant) |
 | Échap | Fermer le menu / libérer la souris |
 | H | Afficher/masquer l'aide |
+| F3 | Voir ce que pensent les PNJ (activité, besoins, personnalité) |
 
 ### Ce que tu peux tester tout de suite (la boucle de jeu)
 
@@ -79,7 +80,7 @@ L'éclairage est physique (HDRP) : soleil en lux, lampes en lumens, ciel *Physic
 2. **Fabriquer** : `C` → *Hache en pierre* et *Pioche en pierre*. Équipe-les depuis l'inventaire (`Tab`).
 3. **Récolter** : suis le chemin vers l'**est** → forêt. Coupe des arbres (plus rapide avec la hache).
 4. **Combattre** : des **loups** rôdent à la lisière. Ils lâchent du cuir, des crocs et de l'or.
-5. **Commercer** : reviens au village, parle à la **Marchande Elva** (`E`) pour vendre et acheter des potions.
+5. **Commercer** : reviens au village, parle à la **Marchande Elva** (`E`) pour vendre et acheter des potions. Pour les armes et armures, va voir **Borin l'armurier**, un Nain avare installé près de la forge. Les marchands **vivent leur journée** : ils ouvrent leur étal le matin, mangent à midi, dorment la nuit, et leur **stock est limité**. Quand il est épuisé, ils partent se réapprovisionner (carrière, forêt, village lointain)… et peuvent se faire attaquer par les loups en route : sauve-les ! Voir [docs/07](docs/07_PNJ_ET_MARCHAND.md).
 6. **Progresser** : à la **carrière (nord-ouest)**, mine le **minerai de fer** (pioche obligatoire) → *Lingot* à la **Forge** → *Épée en fer*, *Pioche en fer* et *Armure de cuir* à l'**Établi**.
 7. **Construire** : `B` → murs, sols, feu de camp, et même ton propre établi ou ta forge.
 8. **Survivre** : la faim et la soif baissent. Cueille des **baies** (`E` sur les buissons), cuis la **viande** de loup au **feu de camp** (`C` à côté du feu), bois au **puits** ou à l'**étang**. Courir, sauter et frapper consomment de l'**endurance**.
@@ -106,7 +107,8 @@ Assets/_IMAGINE/
 │   ├── Combat/        PlayerCombat, HeldItemVisual
 │   ├── AI/            MonsterAI (machine à états)
 │   ├── Building/      BuildingData (ScriptableObject), BuildingSystem
-│   ├── Village/       Merchant
+│   ├── Village/       Merchant (l'étal : stock, prix, achat / vente)
+│   ├── NPC/           NPCAgent (socle des PNJ), MerchantBrain (marchands), NPCLines (répliques)
 │   ├── Survival/      SurvivalStats, WaterSource, BerryBush           ← phase 4
 │   ├── Storage/       StorageChest                                    ← phase 4
 │   ├── Save/          SaveSystem, SaveData, ContentRegistry           ← phase 4
@@ -135,6 +137,7 @@ Pourquoi un dossier `_IMAGINE` ? Le `_` le place en haut de la liste, et il sép
 | [docs/04_MONSTRES_ET_OBJETS_UNIQUES.md](docs/04_MONSTRES_ET_OBJETS_UNIQUES.md) | Monstres légendaires, événements uniques, armes uniques au monde |
 | [docs/05_ANIMATIONS.md](docs/05_ANIMATIONS.md) | Les actions animables, les Triggers de l'Animator et comment brancher des clips Mixamo |
 | [docs/06_PERSONNAGE_ET_RACES.md](docs/06_PERSONNAGE_ET_RACES.md) | Création du personnage : pseudo, les 9 races et leur instinct, apparence |
+| [docs/07_PNJ_ET_MARCHAND.md](docs/07_PNJ_ET_MARCHAND.md) | Les PNJ qui vivent seuls : les marchands Elva et Borin, leur journée, leur stock, leurs voyages, les dangers, leurs réactions ; ajouter un marchand |
 
 ## 6. Si quelque chose ne marche pas
 

@@ -40,7 +40,7 @@ namespace Imagine
         private bool showHelp = true;
         private Vector2 craftScroll, shopScroll;
         private float scale = 1f, viewWidth, viewHeight;
-        private GUIStyle slotStyle, titleStyle, richStyle, centerStyle, promptStyle;
+        private GUIStyle slotStyle, titleStyle, richStyle, centerStyle, promptStyle, bubbleStyle;
 
         // Les actions de l'interface sont exécutées dans Update et non pendant OnGUI,
         // pour ne pas modifier les listes pendant qu'Unity les dessine.
@@ -122,12 +122,19 @@ namespace Imagine
             if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I)) Toggle(Panel.Inventory);
             if (Input.GetKeyDown(KeyCode.C)) Toggle(Panel.Crafting);
             if (Input.GetKeyDown(KeyCode.H)) showHelp = !showHelp;
+            if (Input.GetKeyDown(KeyCode.F3)) NPCAgent.DebugThoughts = !NPCAgent.DebugThoughts; // ce que pensent les PNJ
             if (Input.GetKeyDown(KeyCode.Escape) && Current != Panel.None) Open(Panel.None);
 
             // On ferme la boutique si on s'éloigne du marchand.
             if (Current == Panel.Shop && (merchant == null || player == null ||
                 Vector3.Distance(player.transform.position, merchant.transform.position) > 6f))
                 Open(Panel.None);
+            // ...ou si le marchand quitte son étal (pause, danger, voyage, fermeture).
+            if (Current == Panel.Shop && merchant != null && !merchant.IsOpen)
+            {
+                MessageLog.Add($"Marché fermé : {merchant.ClosedReason}.", MessageLog.Warning);
+                Open(Panel.None);
+            }
             if (Current == Panel.Chest && (chest == null || player == null ||
                 Vector3.Distance(player.transform.position, chest.transform.position) > 5f))
                 Open(Panel.None);
@@ -150,6 +157,7 @@ namespace Imagine
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
             DrawMonsterBars();
+            DrawNpcs();
             DrawStatus();
             DrawMessages();
             if (showHelp) DrawHelp();
@@ -180,6 +188,11 @@ namespace Imagine
             richStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true, wordWrap = true };
             centerStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleCenter, richText = true };
             promptStyle = new GUIStyle(GUI.skin.box) { fontSize = 15, alignment = TextAnchor.MiddleCenter, richText = true };
+            bubbleStyle = new GUIStyle(GUI.skin.box)
+            {
+                fontSize = 13, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = true,
+                padding = new RectOffset(8, 8, 5, 5),
+            };
         }
 
         private static void Bar(Rect rect, float fill, Color color)
@@ -273,9 +286,10 @@ namespace Imagine
                 "E : interagir / ramasser\n" +
                 "Tab ou I : inventaire   C : fabrication\n" +
                 "B : construire   Échap : fermer\n" +
-                "F5 : sauvegarder   F9 : charger";
-            GUI.Box(new Rect(viewWidth - 330, 10, 320, 146), "");
-            GUI.Label(new Rect(viewWidth - 320, 14, 300, 142), help, richStyle);
+                "F5 : sauvegarder   F9 : charger\n" +
+                "F3 : voir ce que pensent les PNJ";
+            GUI.Box(new Rect(viewWidth - 330, 10, 320, 164), "");
+            GUI.Label(new Rect(viewWidth - 320, 14, 300, 160), help, richStyle);
         }
 
         private void DrawCrosshair()
@@ -314,6 +328,42 @@ namespace Imagine
                 if (unique != null) monsterName = $"<color={UniqueColors.GoldHex}><b>★ {unique.title} ★</b></color>";
                 GUI.Label(new Rect(x - 110, y - 20, 220, 18), monsterName, centerStyle);
                 Bar(new Rect(x - 40, y, 80, 8), monster.HealthComponent.Normalized, new Color(0.9f, 0.25f, 0.2f));
+            }
+        }
+
+        // Nom des PNJ, bulles de dialogue et (touche F3) ce qu'ils pensent.
+        private void DrawNpcs()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+
+            foreach (var speech in NPCSpeech.All)
+            {
+                NPCAgent npc = speech != null ? speech.Agent : null;
+                if (npc == null || npc.Hidden) continue;
+                Vector3 worldPos = npc.transform.position + Vector3.up * speech.bubbleHeight;
+                float distance = Vector3.Distance(cam.transform.position, worldPos);
+                if (distance > 28f) continue;
+
+                Vector3 screen = cam.WorldToScreenPoint(worldPos);
+                if (screen.z < 0f) continue; // derrière la caméra
+                float x = screen.x / scale, y = (Screen.height - screen.y) / scale;
+
+                if (distance < 16f || NPCAgent.DebugThoughts)
+                    GUI.Label(new Rect(x - 110, y - 18, 220, 18), $"<b>{npc.npcName}</b> <color=#c8c8c8>({npc.role})</color>", centerStyle);
+
+                if (NPCAgent.DebugThoughts)
+                    GUI.Label(new Rect(x - 160, y, 320, 34),
+                              $"<color=#9fd3ff><i>{npc.Thought}</i></color>\n<color=#aaaaaa>faim {npc.hunger:0.0} · soif {npc.thirst:0.0} · fatigue {npc.fatigue:0.0} · {npc.personality.Describe()}</color>",
+                              centerStyle);
+
+                if (speech.IsTalking)
+                {
+                    GUIContent content = new GUIContent(speech.Text);
+                    float width = Mathf.Min(300f, bubbleStyle.CalcSize(content).x + 20f);
+                    float height = bubbleStyle.CalcHeight(content, width);
+                    GUI.Box(new Rect(x - width * 0.5f, y - 24 - height, width, height), content, bubbleStyle);
+                }
             }
         }
 
@@ -483,6 +533,9 @@ namespace Imagine
             GUILayout.BeginArea(new Rect(window.x + 12, window.y + 10, window.width - 24, window.height - 20));
             int gold = inventory.Count(merchant.currency);
             GUILayout.Label($"{merchant.merchantName} — Marché", titleStyle);
+            GUILayout.Label($"Étal rempli à <b>{Mathf.RoundToInt(merchant.StockRatio * 100f)} %</b>" +
+                            (merchant.EmptyCount > 0 ? $"   <color=#ff9a6a>{merchant.EmptyCount} article(s) en rupture</color>" : ""),
+                            richStyle);
             GUILayout.Label($"Votre or : <color=#ffd54a><b>{gold}</b></color>      [Échap] fermer", richStyle);
 
             shopScroll = GUILayout.BeginScrollView(shopScroll);
@@ -495,8 +548,11 @@ namespace Imagine
             {
                 if (entry.item == null) continue;
                 int price = merchant.BuyPrice(entry, inventory);
-                GUI.enabled = gold >= price;
-                if (GUILayout.Button($"{entry.item.displayName} — {price} or", GUILayout.Height(28)))
+                GUI.enabled = gold >= price && entry.InStock;
+                string label = entry.InStock
+                    ? $"{entry.item.displayName} (x{entry.quantity}) — {price} or"
+                    : $"{entry.item.displayName} — <color=#ff9a6a>Rupture de stock</color>";
+                if (GUILayout.Button(label, slotStyle, GUILayout.Height(28)))
                 {
                     Merchant.ShopEntry e = entry;
                     pendingActions.Add(() => merchant.Buy(e, inventory));

@@ -19,6 +19,7 @@ namespace Imagine
         public float hour = 8f;
         public PlayerSave player = new PlayerSave();
         public List<BuildingSave> buildings = new List<BuildingSave>();
+        public List<NPCSave> npcs = new List<NPCSave>(); // absent des anciennes sauvegardes : liste vide, aucun souci
     }
 
     [Serializable]
@@ -50,5 +51,32 @@ namespace Imagine
         public Vector3 position;
         public float rotationY;
         public List<SlotSave> storage = new List<SlotSave>(); // contenu si c'est un coffre
+    }
+
+    /// <summary>État d'un PNJ (marchand...) : besoins, blessure, confiance envers chaque joueur, stock, voyage prévu.</summary>
+    [Serializable]
+    public class NPCSave
+    {
+        public string npcId;
+        public float hunger, thirst, fatigue;
+        public float injuredUntil = -1f;
+        public int plannedTripDay = -1;
+        public string plannedDestination;
+        public List<TrustSave> trust = new List<TrustSave>();
+        public List<StockSave> stock = new List<StockSave>();
+    }
+
+    [Serializable]
+    public class TrustSave
+    {
+        public string playerId;
+        public float trust;
+    }
+
+    [Serializable]
+    public class StockSave
+    {
+        public string itemId;
+        public int quantity;
     }
 }

@@ -143,6 +143,23 @@ namespace Imagine
                 case ActionType.Greet: return 1.2f;
                 case ActionType.Trade: return 1f;
                 case ActionType.Roar: return 1.2f;
+                case ActionType.Sleep: return 1.5f;
+                case ActionType.Sit: return 1f;
+                case ActionType.OpenStall: return 2.5f;
+                case ActionType.CloseStall: return 2.5f;
+                case ActionType.Stock: return 2f;
+                case ActionType.CountGold: return 2.5f;
+                case ActionType.CallOut: return 1.5f;
+                case ActionType.Wave: return 1.2f;
+                case ActionType.Point: return 1f;
+                case ActionType.Worry: return 1.2f;
+                case ActionType.Flee: return 0.5f;
+                case ActionType.LoadCart: return 3f;
+                case ActionType.UnloadCart: return 3f;
+                case ActionType.HarnessAnimal: return 2.5f;
+                case ActionType.Announce: return 2f;
+                case ActionType.CallForHelp: return 1.5f;
+                case ActionType.WakeUp: return 2f;
                 default: return 0.5f;
             }
         }
