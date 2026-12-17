@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2cd07195829b13a499ed3350d33e32aa, type: 3}
+  m_Name: CharacterModelLibrary
+  m_EditorClassIdentifier: 
+  male: {fileID: 919132149155446097, guid: 182ded9bf3556f448bd7706fcd4f5ef2, type: 3}
+  female: {fileID: 919132149155446097, guid: 882f4bc4108c793418ef7f70630692fa, type: 3}
+  elf: {fileID: 919132149155446097, guid: 882f4bc4108c793418ef7f70630692fa, type: 3}
+  reptile: {fileID: 919132149155446097, guid: b937033f5e371b44c8b18159d8660553, type: 3}
+  baseHeight: 1.8

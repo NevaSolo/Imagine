@@ -55,3 +55,10 @@ sysinfo.txt
 /[Aa]ssets/Default.asset.meta
 /[Aa]ssets/HDRenderPipelineAsset.asset
 /[Aa]ssets/HDRenderPipelineAsset.asset.meta
+
+# Téléchargements bruts (zips, FBX) et modèles Mixamo : licence = usage dans le jeu, pas de redistribution.
+/Telechargement/
+/[Aa]ssets/_IMAGINE/Art/Characters/Mixamo/
+/[Aa]ssets/_IMAGINE/Art/Characters/Mixamo.meta
+/[Aa]ssets/_IMAGINE/Art/Quaternius/
+/[Aa]ssets/_IMAGINE/Art/Quaternius.meta

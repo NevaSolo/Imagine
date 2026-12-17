@@ -128,17 +128,32 @@ Unity Asset Store, Sketchfab, Quaternius (CC0), etc.
 |---|---|---|
 | ☐ | **Loup, Fenrir** | idle, marche, course, se ramasser, **bond**, attaque (morsure), hurlement, fuite, coup reçu, mort |
 | ☐ | **Golem, Gardien** | idle lourd, marche lourde, **bras levés**, coup de poing au sol, rugissement, coup reçu, mort (effondrement) |
-| ☐ | **Sanglier, Grondefer** | idle, fouiller le sol, marche, course, **gratter le sol**, **charge**, **sonné**, coup de boutoir, mort |
+| ◐ | **Sanglier, Grondefer** (Quaternius *Pig* teinté : idle seulement) | idle, fouiller le sol, marche, course, **gratter le sol**, **charge**, **sonné**, coup de boutoir, mort |
 | ☐ | **Ours** | idle, marche, course, **se dresser et grogner**, coup de patte, **coup au sol**, mort |
-| ☐ | **Araignées, Reine** | idle, marche, course, **cracher une toile**, **grimper / retomber**, morsure, mort |
+| ◐ | **Araignées, Reine** (Quaternius *Spider* : idle, marche, attaque, mort) | idle, marche, course, **cracher une toile**, **grimper / retomber**, morsure, mort |
 | ☐ | **Gobelins** (Mixamo) | *Goblin Idle* / *Sneaking*, *Run*, *Club Attack*, *Running Away* (fuite), *Dying* |
 | ☐ | **Squelettes** (Mixamo) | *Zombie Walk*, *Zombie Attack*, *Zombie Stand Up* (sortir du sol, se relever), *Dying* |
 | ☐ | **Cerf, lièvre** | idle, brouter, marche, fuite (galop ou bonds), mort |
-| ☐ | **Chien** | idle, marche, course, assis, couché, aboyer, remuer la queue |
+| ◐ | **Chien** (Quaternius *Pug* : idle seulement) | idle, marche, course, assis, couché, aboyer, remuer la queue |
 | ☐ | **Poules, coq** | idle, picorer, marche, course affolée ; le coq : chanter |
-| ☐ | **Vache, âne** | idle, brouter, marche, trot, couché ; l'âne : tirer la charrette |
+| ◐ | **Vache, âne** (Quaternius *Cow*, *Horse* : idle, marche, course, mort) | idle, brouter, marche, trot, couché ; l'âne : tirer la charrette |
 | ☐ | **Chat** | idle, marche, course, bondir, s'étirer, dormir en boule, ronronner |
 | ☐ | **Oiseaux** | picorer, sautiller, s'envoler |
+
+◐ = un vrai modèle est branché, il manque encore des animations. Sans modèle, la créature garde ses formes simples.
+
+### Packs Quaternius branchés (animaux, bêtes, village)
+
+Rangés dans `Assets/_IMAGINE/Art/Quaternius/` (`FarmAnimals/`, `Enemies/`, `Village/`), ignorés par git.
+Menu **IMAGINE > 6. Relier les animaux, les ennemis et le village** : remplit
+`Resources/WorldModelLibrary.asset` et passe les animaux en animation *Legacy*.
+
+- **Créatures** : `WorldModelLibrary.TryReplaceCreature` range les formes simples (désactivées) et pose le modèle,
+  mis à la bonne taille. `CreatureClipAnimator` choisit le clip : repos, marche ou course selon la vitesse,
+  attaque à chaque coup de `MonsterAI`, mort. Sans clip de marche (cochon, carlin), le modèle sautille.
+- **Maisons** : `WorldModelLibrary.TryBuildHouse` monte une maison de 6 × 4 m (murs, coins, porte, toit, pignons,
+  cheminée) ; les formes simples ne gardent que leurs collisions.
+- Toujours en formes simples : loup, cerf, lièvre, ours, golem, poules, chat, auberge, étable.
 
 ---
 

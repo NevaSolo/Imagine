@@ -216,6 +216,19 @@ namespace Imagine
             roof.transform.localRotation = Quaternion.Euler(0f, 0f, 45f); // cube tourné à 45° = toit à deux pentes
             Visuals.Primitive(PrimitiveType.Cube, "Porte", house, new Vector3(0, 1f, 2.01f), new Vector3(1f, 2f, 0.05f), Wood, false);
             Visuals.Primitive(PrimitiveType.Cube, "Fenêtre", house, new Vector3(1.6f, 1.8f, 2.01f), new Vector3(0.8f, 0.7f, 0.05f), new Color(0.6f, 0.8f, 0.95f), false);
+
+            // Vraie maison (Quaternius Medieval Village, voir WorldModelLibrary) : les formes ne gardent que leurs collisions.
+            int variant = Mathf.Abs(Mathf.RoundToInt(position.x * 7f + position.z * 13f));
+            if (WorldModelLibrary.TryBuildHouse(house, variant))
+            {
+                foreach (Transform child in house)
+                {
+                    if (child.name == "Maison modulaire") continue;
+                    var r = child.GetComponent<Renderer>();
+                    if (r != null) r.enabled = false;
+                }
+                house.Find("Murs").localScale = new Vector3(5.9f, 3f, 3.9f);
+            }
         }
 
         // ------------------------------------------------------------------ Marchands
@@ -1938,6 +1951,7 @@ namespace Imagine
                     Visuals.Primitive(PrimitiveType.Cylinder, "Patte", t, new Vector3(x, 0.14f, z), new Vector3(0.07f, 0.14f, 0.07f), Dim(fur, 0.85f), false);
             var tail = Visuals.Primitive(PrimitiveType.Cylinder, "Queue", t, new Vector3(0f, 0.55f, -0.33f), new Vector3(0.04f, 0.12f, 0.04f), fur, false);
             tail.transform.localRotation = Quaternion.Euler(-40f, 0f, 0f);
+            WorldModelLibrary.TryReplaceCreature(t, "chien", 0.6f, false, WorldModelLibrary.DirectChildren(t));
             dog.kind = FarmAnimal.Kind.Dog;
             dog.home = position;
             dog.walkSpeed = 1.6f;
@@ -2048,6 +2062,7 @@ namespace Imagine
                 foreach (var z in new[] { -0.6f, 0.6f })
                     Visuals.Primitive(PrimitiveType.Cylinder, "Patte", t, new Vector3(x, 0.3f, z), new Vector3(0.14f, 0.3f, 0.14f), hide, false);
             Visuals.Primitive(PrimitiveType.Sphere, "Pis", t, new Vector3(0f, 0.55f, -0.3f), new Vector3(0.28f, 0.16f, 0.28f), new Color(0.9f, 0.7f, 0.68f), false);
+            WorldModelLibrary.TryReplaceCreature(t, "vache", 1.5f, false, WorldModelLibrary.DirectChildren(t));
             cow.kind = FarmAnimal.Kind.Cow;
             cow.animalId = "brune";
             cow.properName = true;
@@ -2074,6 +2089,8 @@ namespace Imagine
             foreach (var x in new[] { -0.17f, 0.17f })
                 foreach (var z in new[] { -0.45f, 0.45f })
                     Visuals.Primitive(PrimitiveType.Cylinder, "Patte", t, new Vector3(x, 0.3f, z), new Vector3(0.1f, 0.3f, 0.1f), coat, false);
+
+            WorldModelLibrary.TryReplaceCreature(t, "anesse", 1.6f, false, WorldModelLibrary.DirectChildren(t));
 
             // La charrette, attelée derrière (visible pendant les voyages seulement).
             var cart = new GameObject("Charrette").transform;
@@ -2933,7 +2950,8 @@ namespace Imagine
         private MonsterAI Boar(Transform parent, Vector3 position)
         {
             MonsterAI boar = Beast(parent, "Sanglier", position, 1f, 0.45f, 70f);
-            ModelFactory.BuildBoar(boar.transform, new Color(0.3f, 0.24f, 0.18f));
+            var boarShapes = ModelFactory.BuildBoar(boar.transform, new Color(0.3f, 0.24f, 0.18f));
+            WorldModelLibrary.TryReplaceCreature(boar.transform, "sanglier", 0.95f, false, new[] { boarShapes.transform });
             boar.speciesId = "sanglier";
             boar.barHeight = 1.5f;
             boar.temper = MonsterAI.Temper.Passive;   // il fouille la terre... sauf si on s'approche trop
@@ -2999,7 +3017,8 @@ namespace Imagine
         private MonsterAI Spider(Transform parent, Vector3 position, float scale = 1f)
         {
             MonsterAI spider = Beast(parent, "Araignée géante", position, 0.9f * scale, 0.6f * scale, 55f);
-            ModelFactory.BuildSpider(spider.transform, new Color(0.18f, 0.15f, 0.13f), new Color(0.9f, 0.15f, 0.1f), scale);
+            var spiderShapes = ModelFactory.BuildSpider(spider.transform, new Color(0.18f, 0.15f, 0.13f), new Color(0.9f, 0.15f, 0.1f), scale);
+            WorldModelLibrary.TryReplaceCreature(spider.transform, "araignee", 1.8f * scale, true, new[] { spiderShapes.transform });
             spider.speciesId = "araignee";
             spider.barHeight = 1.4f * scale;
             spider.detectionRadius = 7f;             // embusquée : elle voit de près...
@@ -3069,6 +3088,7 @@ namespace Imagine
             {
                 skin = bone, shirt = Dim(bone, 0.85f), pants = Dim(bone, 0.75f), shoes = Dim(bone, 0.6f), hair = bone,
                 eyes = new Color(0.3f, 0.95f, 1f), hairStyle = HairStyle.Shaved, widthScale = 0.72f,
+                primitiveOnly = true, // pas encore de modèle de squelette : formes simples
             };
             MonsterAI skeleton = HumanoidMonster(parent, "Squelette gardien", position, look, 40f);
             HumanoidRig rig = skeleton.GetComponentInChildren<HumanoidRig>();
@@ -3230,7 +3250,8 @@ namespace Imagine
             if (!WorldState.IsMonsterDefeated("grondefer"))
             {
                 MonsterAI boss = Beast(templates, "Grondefer", Vector3.zero, 1.9f, 0.85f, 1100f);
-                ModelFactory.BuildBoar(boss.transform, new Color(0.18f, 0.14f, 0.12f), 1.9f);
+                var bossShapes = ModelFactory.BuildBoar(boss.transform, new Color(0.18f, 0.14f, 0.12f), 1.9f);
+                WorldModelLibrary.TryReplaceCreature(boss.transform, "grondefer", 0.95f * 1.9f, false, new[] { bossShapes.transform });
                 boss.gameObject.name = "Modèle - Grondefer";
                 boss.speciesId = "grondefer";
                 boss.barHeight = 2.8f;

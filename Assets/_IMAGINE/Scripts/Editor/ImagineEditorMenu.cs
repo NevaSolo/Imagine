@@ -209,6 +209,113 @@ namespace Imagine.EditorTools
             return list.ToArray();
         }
 
+        // ------------------------------------------------------------------ Personnages Mixamo
+
+        private const string MixamoFolder = "Assets/_IMAGINE/Art/Characters/Mixamo/";
+
+        /// <summary>
+        /// Remplit Assets/_IMAGINE/Resources/CharacterModelLibrary.asset avec les personnages Mixamo importés.
+        /// Ch05 = homme (barbare), Ch34 = femme et elfe (dryade aux oreilles pointues), Ch04 = reptile (Drakéide).
+        /// Tu peux ensuite changer chaque case à la main dans l'Inspector.
+        /// </summary>
+        [MenuItem("IMAGINE/5. Relier les personnages Mixamo", priority = 5)]
+        public static void LinkMixamoCharacters()
+        {
+            EditorUtility.DisplayDialog("IMAGINE", LinkMixamoCharactersSilently(), "OK");
+        }
+
+        public static string LinkMixamoCharactersSilently()
+        {
+            EnsureFolder("Assets/_IMAGINE/Resources");
+            const string path = "Assets/_IMAGINE/Resources/" + CharacterModelLibrary.ResourcePath + ".asset";
+            var library = AssetDatabase.LoadAssetAtPath<CharacterModelLibrary>(path);
+            if (library == null)
+            {
+                library = ScriptableObject.CreateInstance<CharacterModelLibrary>();
+                AssetDatabase.CreateAsset(library, path);
+            }
+            GameObject Load(string id) => AssetDatabase.LoadAssetAtPath<GameObject>(MixamoFolder + id + "_nonPBR.fbx");
+            library.male = Load("Ch05");
+            library.female = Load("Ch34");
+            library.elf = Load("Ch34");
+            library.reptile = Load("Ch04");
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+
+            int count = (library.male ? 1 : 0) + (library.female ? 1 : 0) + (library.reptile ? 1 : 0);
+            return count > 0
+                ? $"Personnages Mixamo reliés : homme {(library.male ? "OK" : "—")}, femme/elfe {(library.female ? "OK" : "—")}, reptile {(library.reptile ? "OK" : "—")}."
+                : "Aucun personnage trouvé dans " + MixamoFolder + " (FBX Mixamo, rig Humanoid).";
+        }
+
+        // ------------------------------------------------------------------ Animaux, bêtes et village (Quaternius)
+
+        private const string QuaterniusFolder = "Assets/_IMAGINE/Art/Quaternius/";
+
+        /// <summary>
+        /// Remplit Assets/_IMAGINE/Resources/WorldModelLibrary.asset avec les packs gratuits Quaternius
+        /// (Farm Animals, Enemies, Medieval Village MegaKit) rangés dans Assets/_IMAGINE/Art/Quaternius/.
+        /// Les animaux et les bêtes passent en animation "Legacy" (clips joués par CreatureClipAnimator).
+        /// </summary>
+        [MenuItem("IMAGINE/6. Relier les animaux, les ennemis et le village", priority = 6)]
+        public static void LinkQuaterniusModels()
+        {
+            EditorUtility.DisplayDialog("IMAGINE", LinkQuaterniusModelsSilently(), "OK");
+        }
+
+        public static string LinkQuaterniusModelsSilently()
+        {
+            EnsureFolder("Assets/_IMAGINE/Resources");
+            const string path = "Assets/_IMAGINE/Resources/" + WorldModelLibrary.ResourcePath + ".asset";
+            var library = AssetDatabase.LoadAssetAtPath<WorldModelLibrary>(path);
+            if (library == null)
+            {
+                library = ScriptableObject.CreateInstance<WorldModelLibrary>();
+                AssetDatabase.CreateAsset(library, path);
+            }
+
+            GameObject Creature(string file)
+            {
+                string p = QuaterniusFolder + file + ".fbx";
+                if (AssetImporter.GetAtPath(p) is ModelImporter importer && importer.animationType != ModelImporterAnimationType.Legacy)
+                {
+                    importer.animationType = ModelImporterAnimationType.Legacy;
+                    importer.SaveAndReimport();
+                }
+                return AssetDatabase.LoadAssetAtPath<GameObject>(p);
+            }
+            GameObject Piece(string name) => AssetDatabase.LoadAssetAtPath<GameObject>(QuaterniusFolder + "Village/" + name + ".fbx");
+
+            library.creatures.Clear();
+            void Add(string key, GameObject prefab, Color tint)
+            {
+                if (prefab != null) library.creatures.Add(new WorldModelLibrary.Creature { key = key, prefab = prefab, tint = tint });
+            }
+            Add("vache", Creature("FarmAnimals/Cow"), Color.white);
+            Add("anesse", Creature("FarmAnimals/Horse"), new Color(0.85f, 0.82f, 0.8f));
+            Add("chien", Creature("FarmAnimals/Pug"), Color.white);
+            Add("sanglier", Creature("FarmAnimals/Pig"), new Color(0.45f, 0.33f, 0.27f));
+            Add("grondefer", Creature("FarmAnimals/Pig"), new Color(0.3f, 0.22f, 0.18f));
+            Add("araignee", Creature("Enemies/Spider"), Color.white);
+
+            library.wallStraight = Piece("Wall_Plaster_Straight");
+            library.wallDoor = Piece("Wall_Plaster_Door_Round");
+            library.wallWindow = Piece("Wall_Plaster_Window_Wide_Round");
+            library.wallBack = Piece("Wall_Plaster_WoodGrid");
+            library.corner = Piece("Corner_Exterior_Wood");
+            library.roof6x4 = Piece("Roof_RoundTiles_6x4");
+            library.gable6 = Piece("Roof_Front_Brick6");
+            library.door = Piece("Door_1_Round");
+            library.chimney = Piece("Prop_Chimney");
+            library.crate = Piece("Prop_Crate");
+            library.wagon = Piece("Prop_Wagon");
+            library.fence = Piece("Prop_WoodenFence_Single");
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+
+            return $"Quaternius relié : {library.creatures.Count} animaux/bêtes, maison modulaire {(library.HasHouseKit ? "OK" : "— (pièces manquantes)")}.";
+        }
+
         /// <summary>Crée un dossier (et ses parents) dans le projet s'il n'existe pas.</summary>
         private static void EnsureFolder(string path)
         {

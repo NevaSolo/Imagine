@@ -28,6 +28,8 @@ namespace Imagine
         public TailStyle tail = TailStyle.None;
         public Color tailTip = Color.clear;
         public bool snout, tusks, horns, scales;
+        [Tooltip("Toujours en formes simples, même si un vrai modèle existe (ex. : squelettes).")]
+        public bool primitiveOnly;
     }
 
     /// <summary>
@@ -56,6 +58,14 @@ namespace Imagine
         /// </summary>
         public static HumanoidRig BuildHumanoid(Transform parent, HumanoidLook look)
         {
+            // Un vrai modèle 3D (Mixamo) est disponible pour cette apparence ? On l'utilise.
+            GameObject skinned = CharacterModelLibrary.Pick(look);
+            if (skinned != null)
+            {
+                HumanoidRig real = BuildSkinnedHumanoid(parent, look, skinned);
+                if (real != null) return real;
+            }
+
             var model = new GameObject("Modèle").transform;
             model.SetParent(parent, false);
             // Taille et carrure de la race (un Nain est petit et large, un Elfe grand et fin).
@@ -698,6 +708,106 @@ namespace Imagine
             var go = Visuals.Primitive(type, name, parent, position, scale, color, false);
             if (euler.HasValue) go.transform.localRotation = Quaternion.Euler(euler.Value);
             return go;
+        }
+
+        // ================================================================== Vrai modèle (Mixamo)
+
+        /// <summary>
+        /// Place un vrai modèle 3D (rig Humanoid) et lui crée les MÊMES articulations que le modèle
+        /// en formes simples (hanches, buste, tête, épaules, prise en main). HumanoidAnimator l'anime
+        /// donc tout de suite, sans aucun clip. Le jour où de vrais clips arrivent, AnimatorBridge prendra le relais.
+        /// Retourne null si le modèle n'est pas un humanoïde utilisable.
+        /// </summary>
+        private static HumanoidRig BuildSkinnedHumanoid(Transform parent, HumanoidLook look, GameObject prefab)
+        {
+            var model = new GameObject("Modèle").transform;
+            model.SetParent(parent, false);
+
+            GameObject instance = Object.Instantiate(prefab, model, false);
+            instance.name = prefab.name;
+            var animator = instance.GetComponent<Animator>();
+            if (animator == null || animator.avatar == null || !animator.avatar.isHuman)
+            {
+                Object.Destroy(model.gameObject);
+                return null;
+            }
+
+            Transform Bone(HumanBodyBones b) => animator.GetBoneTransform(b);
+            Transform hips = Bone(HumanBodyBones.Hips), spine = Bone(HumanBodyBones.Spine), head = Bone(HumanBodyBones.Head);
+            Transform legL = Bone(HumanBodyBones.LeftUpperLeg), legR = Bone(HumanBodyBones.RightUpperLeg);
+            Transform armL = Bone(HumanBodyBones.LeftUpperArm), armR = Bone(HumanBodyBones.RightUpperArm);
+            Transform handR = Bone(HumanBodyBones.RightHand);
+            if (hips == null || spine == null || head == null || legL == null || legR == null || armL == null || armR == null || handR == null)
+            {
+                Object.Destroy(model.gameObject);
+                return null;
+            }
+
+            // Pas de clip pour l'instant : l'Animator ne doit pas toucher aux os (HumanoidAnimator s'en charge).
+            animator.enabled = false;
+
+            // Mise à l'échelle : un humain adulte = baseHeight (1,8 m), puis taille et carrure de la race.
+            var renderers = instance.GetComponentsInChildren<Renderer>();
+            float height = 0f;
+            foreach (var r in renderers) height = Mathf.Max(height, r.bounds.max.y - model.position.y);
+            float parentScale = Mathf.Max(0.0001f, model.lossyScale.y);
+            if (height > 0.01f) instance.transform.localScale *= CharacterModelLibrary.Instance.baseHeight / (height / parentScale);
+            foreach (var r in renderers)
+            {
+                if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = true; // pas de disparition quand il tombe ou se penche
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            }
+
+            var rig = model.gameObject.AddComponent<HumanoidRig>();
+            rig.hipL = JointPivot("Hanche G", legL, model);
+            rig.hipR = JointPivot("Hanche D", legR, model);
+            rig.body = JointPivot("Buste", spine, model);
+            rig.head = JointPivot("Tête", head, model);
+            rig.shoulderL = JointPivot("Épaule G", armL, model);
+            rig.shoulderR = JointPivot("Épaule D", armR, model);
+
+            // Les modèles Mixamo sont livrés bras à l'horizontale (pose en T) : on baisse les bras le long du corps.
+            armL.rotation = Quaternion.AngleAxis(75f, model.forward) * armL.rotation;
+            armR.rotation = Quaternion.AngleAxis(-75f, model.forward) * armR.rotation;
+
+            // Prise en main : au creux de la main droite, orientée comme sur le modèle en formes simples.
+            Transform finger = Bone(HumanBodyBones.RightMiddleProximal);
+            rig.handSocket = new GameObject("Prise en main").transform;
+            rig.handSocket.SetParent(handR, false);
+            rig.handSocket.position = finger != null ? Vector3.Lerp(handR.position, finger.position, 0.7f) : handR.position;
+            rig.handSocket.rotation = model.rotation * Quaternion.Euler(120f, 0f, 0f);
+            rig.handSocket.localScale = new Vector3(1f / handR.lossyScale.x, 1f / handR.lossyScale.y, 1f / handR.lossyScale.z);
+
+            // Armure : un plastron simple sur le buste (sa couleur vient de l'objet équipé).
+            float h = CharacterModelLibrary.Instance.baseHeight / 1.8f;
+            rig.armor = new GameObject("Armure").transform;
+            rig.armor.SetParent(rig.body, false);
+            rig.armor.rotation = model.rotation;
+            rig.armor.localScale = new Vector3(1f / rig.body.lossyScale.x, 1f / rig.body.lossyScale.y, 1f / rig.body.lossyScale.z);
+            P(PrimitiveType.Cube, "Plastron", rig.armor, V(0f, 0.3f * h, 0.02f), V(0.42f, 0.42f, 0.28f), Color.white);
+            foreach (var x in new[] { -0.2f, 0.2f })
+                P(PrimitiveType.Cube, "Épaulière", rig.armor, V(x, 0.5f * h, 0f), V(0.18f, 0.08f, 0.2f), Color.white);
+            rig.armor.gameObject.SetActive(false);
+
+            // Taille et carrure de la race, appliquées à tout le modèle (comme pour les formes simples).
+            model.localScale = new Vector3(look.widthScale, look.heightScale, look.widthScale);
+            return rig;
+        }
+
+        /// <summary>
+        /// Insère une articulation (pivot) juste au-dessus d'un os, orientée comme le personnage :
+        /// tourner le pivot autour de X fait balancer l'os d'avant en arrière, exactement
+        /// comme les pivots du modèle en formes simples.
+        /// </summary>
+        private static Transform JointPivot(string name, Transform bone, Transform model)
+        {
+            var axis = new GameObject(name + " (axe)").transform;
+            axis.SetParent(bone.parent, false);
+            axis.SetPositionAndRotation(bone.position, model.rotation);
+            var pivot = new GameObject(name).transform;
+            pivot.SetParent(axis, false);
+            bone.SetParent(pivot, true);
+            return pivot;
         }
 
         private static Transform Pivot(string name, Transform parent, Vector3 localPosition)
