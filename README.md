@@ -3,7 +3,7 @@
 > **Survive · Craft · Build · Together**
 > Un RPG 3D en monde ouvert : tu commences sans pouvoir ni équipement. Tu fabriques tes outils, tes armes et ta base, tu explores des zones de plus en plus dangereuses, puis tu joues avec les autres (clans, duels…).
 
-Ce dossier est **un projet Unity prêt à l'emploi** (Unity 6, URP) :
+Ce dossier est **un projet Unity prêt à l'emploi** (Unity 6, **HDRP**) :
 
 - 44 scripts C# commentés en français (joueur, inventaire, objets, récolte, crafting, combat, IA, construction, marché, interface) ;
 - **phase 4 incluse** : faim, soif, endurance, cycle jour/nuit, coffres, sauvegarde JSON, durabilité des outils ;
@@ -24,13 +24,30 @@ Ce dossier est **un projet Unity prêt à l'emploi** (Unity 6, URP) :
 
 ## 2. Ouvrir le projet (≈ 5 min)
 
-Ce dossier **est** un projet Unity complet (Unity **6000.0.40f1**, rendu **URP**) :
+Ce dossier **est** un projet Unity complet (Unity **6000.0.40f1**, rendu **HDRP**, il faut un PC avec une carte graphique correcte) :
 
 1. Unity Hub > **Projects** > **Add** > **Add project from disk**, puis choisis ce dossier (celui qui contient `Assets`, `Packages` et `ProjectSettings`).
 2. Ouvre-le. La 1re ouverture prend quelques minutes (Unity importe les packages et crée le dossier `Library`).
    > Si Unity Hub propose une autre version d'Unity, installe plutôt la **6000.0.40f1** (ou une 6000.0.x plus récente).
 
 Le réglage *Active Input Handling* est déjà sur **Both** (les scripts utilisent l'ancien système de touches, plus simple pour apprendre).
+
+### Décor « Book of the Dead » (à importer soi-même)
+
+Le terrain et les arbres réalistes viennent du pack gratuit **Book Of The Dead Environment | 3D Sample** (Unity Asset Store).
+Sa licence interdit de le redistribuer : il **n'est pas dans le dépôt Git** (voir `.gitignore`). Pour l'ajouter :
+
+1. Récupère le pack (gratuit) sur l'Asset Store avec ton compte Unity.
+2. Dans Unity : **Window > Package Manager > My Assets** > *Book Of The Dead Environment* > **Download** puis **Import**.
+3. À l'import, **décoche `ProjectSettings` et `Packages`** : ils écraseraient les réglages d'IMAGINE (entrées, collisions, souris inversée…).
+4. Menu **IMAGINE > 4. Relier le décor Book of the Dead** : remplit `Assets/_IMAGINE/Resources/EnvironmentPalette.asset` (textures de sol + pins).
+
+Avec le pack, la scène de test a un vrai **Terrain** de 400 × 400 m (zone de jeu plate, collines boisées sur les bords, chemins et places peints)
+et les arbres de la forêt sont des **pins réalistes** (toujours récoltables à la hache).
+
+Sans ce pack, le jeu fonctionne quand même (formes simples), seuls quelques avertissements « diffusion profile manquant » peuvent apparaître.
+
+L'éclairage est physique (HDRP) : soleil en lux, lampes en lumens, ciel *Physically Based Sky* et exposition pilotés par `DayNightCycle` (voir `World/HdrpLighting.cs`).
 
 ## 3. Lancer la scène de test (1 min)
 

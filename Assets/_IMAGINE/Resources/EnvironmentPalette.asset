@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1dc2b04bfffa004fbed11fa980de837, type: 3}
+  m_Name: EnvironmentPalette
+  m_EditorClassIdentifier: 
+  grass: {fileID: 8574412962073106934, guid: c22ca74ea1261df439332d0c12e4f1a3, type: 2}
+  driedGrass: {fileID: 8574412962073106934, guid: c547df5d24c96ea46ad92266bb4aa847,
+    type: 2}
+  forestFloor: {fileID: 8574412962073106934, guid: 1a2bb72821e88d4428f339b587ae89c8,
+    type: 2}
+  stones: {fileID: 8574412962073106934, guid: beb39eb8d73501243ab41353a01e28c4, type: 2}
+  tileSize: 4
+  harvestTrees:
+  - {fileID: 1941555855178922, guid: f45c09d519b166d4c92df355a8ab9634, type: 3}
+  - {fileID: 1236904665341518, guid: 7d0fcaf5ff5f01e4e82a6fdf01ff075c, type: 3}
+  - {fileID: 1989351053781598, guid: 9fbeb35bddc645a43b4bcbe145002a66, type: 3}
+  - {fileID: 1055522503483656, guid: e7323ec257e5c4b4e857b972745a410f, type: 3}
+  - {fileID: 1284751177591942, guid: 86c4dca67ad421a449dfd9e5f7f5abf0, type: 3}
+  - {fileID: 1631217606620448, guid: b20fc59a51c52004ebc8e001f321dacf, type: 3}
+  - {fileID: 1033597025112016, guid: 09e4365b25c14f544bb1c9a845a61c57, type: 3}
+  - {fileID: 1196077194779786, guid: 60d7e15c055959149bbe13924a57e857, type: 3}
+  backdropTrees:
+  - {fileID: 1450050763996020, guid: f7929b3a3952d9c41b729e4263e435e3, type: 3}
+  - {fileID: 1537576934171436, guid: 7abedfa02ac2b184aa923eb8e96274d7, type: 3}
+  - {fileID: 1869616798682680, guid: 47e9e8b0b59ac0348878abd19dabcd83, type: 3}
+  - {fileID: 1913295019239370, guid: fb126211a1258014b819bcd530bbb82c, type: 3}
+  - {fileID: 1213961133816444, guid: 6f5207b6587296a4a95400f255f9a28a, type: 3}
+  - {fileID: 1656938760693898, guid: 03279e615b3bc9f49b8018df285eba7d, type: 3}
+  - {fileID: 1231130114151648, guid: fea6748fe5df5044584595a59864a635, type: 3}

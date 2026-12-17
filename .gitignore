@@ -26,3 +26,32 @@
 *.unitypackage
 crashlytics-build.properties
 sysinfo.txt
+
+# Book of the Dead Environment (Asset Store) : licence EULA = pas de redistribution,
+# et plusieurs Go de fichiers. Chacun l'importe depuis son compte Unity (voir README).
+/[Aa]ssets/Art/
+/[Aa]ssets/Art.meta
+/[Aa]ssets/Audio/
+/[Aa]ssets/Audio.meta
+/[Aa]ssets/Code/
+/[Aa]ssets/Code.meta
+/[Aa]ssets/Features/
+/[Aa]ssets/Features.meta
+/[Aa]ssets/Gizmos/
+/[Aa]ssets/Gizmos.meta
+/[Aa]ssets/PhysicMaterials/
+/[Aa]ssets/PhysicMaterials.meta
+/[Aa]ssets/Scenes/
+/[Aa]ssets/Scenes.meta
+/[Aa]ssets/Shaders/
+/[Aa]ssets/Shaders.meta
+/[Aa]ssets/_TerrainAutoUpgrade/
+/[Aa]ssets/_TerrainAutoUpgrade.meta
+/[Aa]ssets/ReadMe.md
+/[Aa]ssets/ReadMe.md.meta
+/[Aa]ssets/ThirdPartyNotices.txt
+/[Aa]ssets/ThirdPartyNotices.txt.meta
+/[Aa]ssets/Default.asset
+/[Aa]ssets/Default.asset.meta
+/[Aa]ssets/HDRenderPipelineAsset.asset
+/[Aa]ssets/HDRenderPipelineAsset.asset.meta

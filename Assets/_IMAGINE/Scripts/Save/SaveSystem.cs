@@ -29,6 +29,9 @@ namespace Imagine
         public KeyCode saveKey = KeyCode.F5;
         public KeyCode loadKey = KeyCode.F9;
 
+        /// <summary>En dessous de cette hauteur, le joueur est tombé hors du monde.</summary>
+        private const float MinValidHeight = -50f;
+
         private GameObject player;
         private float nextAutosave;
 
@@ -67,6 +70,7 @@ namespace Imagine
         {
             var health = player.GetComponent<Health>();
             if (health != null && health.IsDead) return; // on ne sauvegarde pas pendant la mort
+            if (player.transform.position.y < MinValidHeight) return; // tombé hors du monde : on garde l'ancienne sauvegarde
 
             var data = new SaveData { savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") };
 
@@ -167,7 +171,8 @@ namespace Imagine
             // Joueur
             var p = data.player;
             var movement = player.GetComponent<PlayerMovement>();
-            if (movement != null) movement.Teleport(p.position);
+            // Position hors du monde (chute sous le sol) : on garde le point de départ.
+            if (movement != null && p.position.y > MinValidHeight) movement.Teleport(p.position);
             player.transform.rotation = Quaternion.Euler(0f, p.rotationY, 0f);
 
             var health = player.GetComponent<Health>();

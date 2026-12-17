@@ -1,10 +1,13 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
 
 namespace Imagine
 {
     /// <summary>
-    /// Cycle jour/nuit (phase 4) : fait tourner le soleil, change la lumière ambiante et le brouillard.
+    /// Cycle jour/nuit (phase 4, HDRP) : fait tourner le soleil, allume la lune la nuit et règle
+    /// l'exposition de la caméra selon la lumière reçue (unités physiques : lux).
+    /// Le ciel (Physically Based Sky) suit automatiquement le soleil.
     /// Les autres scripts lisent DayNightCycle.NightFactor (0 = plein jour, 1 = pleine nuit) :
     /// par exemple MonsterAI rend les monstres plus dangereux la nuit.
     /// </summary>
@@ -17,13 +20,17 @@ namespace Imagine
         [Tooltip("Durée d'une journée complète (24 h de jeu), en minutes réelles.")]
         public float dayLengthMinutes = 12f;
         [Range(0f, 24f)] public float startHour = 8f;
-        public float maxSunIntensity = 1.2f;
+        [Tooltip("Éclairement du soleil à midi, en lux (HDRP).")]
+        public float maxSunLux = 100000f;
+        [Tooltip("Éclairement de la lune en pleine nuit, en lux (une vraie pleine lune ≈ 0,3 : on triche pour y voir).")]
+        public float moonLux = 6f;
+        [Tooltip("Exposition minimale (EV100) : plus bas = nuits plus lisibles, plus haut = nuits plus noires.")]
+        public float minExposure = 1.5f;
+        [Tooltip("Décalage d'exposition : négatif = image plus claire.")]
+        public float exposureBias = -2.8f;
 
         [Header("Couleurs")]
-        public Color dayAmbient = new Color(0.5f, 0.52f, 0.55f);
-        public Color nightAmbient = new Color(0.1f, 0.12f, 0.22f);
-        public Color dayFog = new Color(0.72f, 0.77f, 0.82f);
-        public Color nightFog = new Color(0.04f, 0.05f, 0.09f);
+        public Color moonColor = new Color(0.6f, 0.7f, 1f);
         public Color sunsetColor = new Color(1f, 0.55f, 0.3f);
         public Color noonColor = new Color(1f, 0.96f, 0.88f);
 
@@ -38,6 +45,8 @@ namespace Imagine
 
         private float nightFactor;
         private bool wasNight;
+        private Light moon;
+        private Exposure exposure;
 
         private void Awake()
         {
@@ -57,8 +66,19 @@ namespace Imagine
                 foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
                     if (light.type == LightType.Directional) { sun = light; break; }
             }
-            if (sun != null) RenderSettings.sun = sun;
-            RenderSettings.ambientMode = AmbientMode.Flat;
+            if (sun != null)
+            {
+                HdrpLighting.Setup(sun, LightType.Directional, LightUnit.Lux, maxSunLux);
+                RenderSettings.sun = sun;
+            }
+
+            var moonGo = new GameObject("Lune");
+            moonGo.transform.SetParent(transform, false);
+            moon = HdrpLighting.Setup(moonGo.AddComponent<Light>(), LightType.Directional, LightUnit.Lux, 0f);
+            moon.color = moonColor;
+            moon.shadows = LightShadows.None;
+
+            HdrpLighting.CreateRuntimeVolume(out exposure, out _).transform.SetParent(transform, false);
             Apply();
             wasNight = IsNight;
         }
@@ -100,15 +120,27 @@ namespace Imagine
             float daylight = Mathf.Clamp01(elevation * 3f + 0.2f);
             nightFactor = Mathf.Clamp01(0.5f - elevation * 4f);
 
+            float sunLux = maxSunLux * daylight * daylight;
             if (sun != null)
             {
                 sun.transform.rotation = Quaternion.Euler(angle, -30f, 0f);
-                sun.intensity = maxSunIntensity * daylight;
+                sun.intensity = sunLux;
                 sun.color = Color.Lerp(sunsetColor, noonColor, Mathf.Clamp01(elevation * 3f));
+                sun.enabled = sunLux > 1f;
             }
 
-            RenderSettings.ambientLight = Color.Lerp(nightAmbient, dayAmbient, daylight);
-            RenderSettings.fogColor = Color.Lerp(nightFog, dayFog, daylight);
+            float moonNow = moonLux * nightFactor;
+            if (moon != null)
+            {
+                // La lune est à l'opposé du soleil, mais jamais trop basse (min 40°).
+                moon.transform.rotation = Quaternion.Euler(Mathf.Max(40f, angle - 180f), 150f, 0f);
+                moon.intensity = moonNow;
+                moon.enabled = moonNow > 0.01f;
+            }
+
+            // Exposition « physique » : on règle l'œil de la caméra sur la lumière reçue.
+            if (exposure != null)
+                exposure.fixedExposure.value = Mathf.Max(minExposure, Mathf.Log(sunLux + moonNow + 1f, 2f) + exposureBias);
         }
     }
 }

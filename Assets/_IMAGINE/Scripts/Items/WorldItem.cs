@@ -69,12 +69,9 @@ namespace Imagine
             if (item.isUnique)
             {
                 // Une lueur de la couleur de l'objet : on le repère même la nuit.
-                var glow = new GameObject("Lueur").AddComponent<Light>();
+                var glow = new GameObject("Lueur");
                 glow.transform.SetParent(go.transform, false);
-                glow.type = LightType.Point;
-                glow.color = item.worldColor;
-                glow.range = 4f;
-                glow.intensity = 2f;
+                HdrpLighting.AddPointLight(glow, item.worldColor, 4f, 300f); // lumens (HDRP)
             }
 
             var worldItem = go.AddComponent<WorldItem>();

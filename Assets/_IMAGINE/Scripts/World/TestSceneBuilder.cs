@@ -25,6 +25,8 @@ namespace Imagine
         public GameContent Content { get; private set; }
 
         private Transform world;
+        private EnvironmentPalette palette; // décor Book of the Dead (peut être absent)
+        private WorldTerrain ground;        // null = sol simple (plan vert)
 
         // Emplacements des zones
         private static readonly Vector3 VillageCenter = Vector3.zero;
@@ -68,6 +70,8 @@ namespace Imagine
             CreateHUD();
             CreateManagers();
             CreateUniqueEvents();
+            ground?.Apply();
+            CreateBackdropForest();
 
             // Objets uniques restés au sol lors d'une partie précédente : ils reviennent à leur place.
             WorldState.RespawnGroundItems();
@@ -85,31 +89,36 @@ namespace Imagine
         {
             if (FindFirstObjectByType<Light>() == null)
             {
+                // HDRP : intensité en lux. Ciel, exposition et brouillard sont gérés par DayNightCycle.
                 var sun = new GameObject("Soleil").AddComponent<Light>();
-                sun.type = LightType.Directional;
+                HdrpLighting.Setup(sun, LightType.Directional, UnityEngine.Rendering.LightUnit.Lux, 100000f);
                 sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
                 sun.shadows = LightShadows.Soft;
             }
-
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = 0.008f;
-            RenderSettings.fogColor = new Color(0.72f, 0.77f, 0.82f);
         }
 
         private void CreateGround()
         {
+            palette = EnvironmentPalette.Load();
+            if (palette != null && palette.HasTerrain)
+            {
+                ground = new WorldTerrain(palette, world, seed); // vrai terrain texturé + collines au bord
+                return;
+            }
             Visuals.Primitive(PrimitiveType.Plane, "Sol", world, Vector3.zero, new Vector3(30f, 1f, 30f), Grass); // 300 x 300 m
         }
 
-        private void Patch(string name, Vector3 center, float diameter, Color color)
+        private void Patch(string name, Vector3 center, float diameter, Color color,
+                           WorldTerrain.Paint paint = WorldTerrain.Paint.Stones)
         {
+            if (ground != null) { ground.PaintCircle(center, diameter * 0.5f, paint); return; }
             Visuals.Primitive(PrimitiveType.Cylinder, name, world, center + Vector3.up * 0.01f,
                               new Vector3(diameter, 0.01f, diameter), color, false);
         }
 
         private void PathSegment(Vector3 from, Vector3 to, float width = 3f)
         {
+            if (ground != null) { ground.PaintPath(from, to, width, WorldTerrain.Paint.Stones); return; }
             Vector3 delta = to - from;
             var path = Visuals.Primitive(PrimitiveType.Cube, "Chemin", world, (from + to) * 0.5f + Vector3.up * 0.012f,
                                          new Vector3(width, 0.02f, delta.magnitude), Dirt, false);
@@ -226,6 +235,7 @@ namespace Imagine
         {
             var forest = new GameObject("Forêt").transform;
             forest.SetParent(world, false);
+            if (ground != null) ground.PaintCircle(ForestCenter, 27f, WorldTerrain.Paint.ForestFloor, 0.9f);
 
             var placed = new List<Vector3>();
             for (int attempt = 0; attempt < 400 && placed.Count < 45; attempt++)
@@ -237,6 +247,36 @@ namespace Imagine
 
                 if (placed.Count % 6 == 0) StoneRock(forest, pos);
                 else Tree(forest, pos);
+            }
+        }
+
+        /// <summary>
+        /// Grande forêt décorative sur les collines du bord (non récoltable) : le monde semble continuer.
+        /// Seulement si le pack Book of the Dead est là.
+        /// </summary>
+        private void CreateBackdropForest()
+        {
+            if (ground == null || palette == null || !palette.HasTrees) return;
+            var backdrop = new GameObject("Forêt du bord (décor)").transform;
+            backdrop.SetParent(world, false);
+
+            var placed = new List<Vector3>();
+            float half = WorldTerrain.Size * 0.5f - 6f;
+            for (int attempt = 0; attempt < 3000 && placed.Count < 260; attempt++)
+            {
+                var pos = new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
+                float edge = Mathf.Max(Mathf.Abs(pos.x), Mathf.Abs(pos.z));
+                if (edge < WorldTerrain.FlatRadius - 8f) continue;   // pas dans la zone de jeu
+                if (!FarEnough(pos, placed, 7f)) continue;
+                placed.Add(pos);
+
+                pos.y = ground.HeightAt(pos) - 0.3f; // un peu enfoncé : pas de racines en l'air sur les pentes
+                var tree = new GameObject("Pin (décor)").transform;
+                tree.SetParent(backdrop, false);
+                tree.position = pos;
+                tree.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                tree.localScale = Vector3.one * Random.Range(0.9f, 1.3f);
+                EnvironmentPalette.PlaceModel(palette.RandomBackdropTree(), tree);
             }
         }
 
@@ -253,12 +293,28 @@ namespace Imagine
             tree.SetParent(parent, false);
             tree.position = position;
             tree.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            tree.localScale = Vector3.one * Random.Range(0.8f, 1.3f);
-
-            Visuals.Primitive(PrimitiveType.Cylinder, "Tronc", tree, new Vector3(0, 2f, 0), new Vector3(0.5f, 2f, 0.5f), new Color(0.4f, 0.27f, 0.16f));
-            Color leaves = Color.Lerp(new Color(0.15f, 0.4f, 0.15f), new Color(0.3f, 0.55f, 0.2f), Random.value);
-            Visuals.Primitive(PrimitiveType.Sphere, "Feuillage", tree, new Vector3(0, 5f, 0), Vector3.one * 3.2f, leaves, false);
-            Visuals.Primitive(PrimitiveType.Sphere, "Feuillage", tree, new Vector3(0.7f, 4.2f, 0.3f), Vector3.one * 2.2f, leaves, false);
+            GameObject prefab = palette != null && palette.HasTrees ? palette.RandomHarvestTree() : null;
+            if (prefab != null)
+            {
+                // Vrai pin (Book of the Dead). Sa collision sert à la fois à bloquer et à être frappé.
+                tree.localScale = Vector3.one * Random.Range(0.85f, 1.15f);
+                EnvironmentPalette.PlaceModel(prefab, tree);
+                if (tree.GetComponentInChildren<Collider>() == null)
+                {
+                    var trunk = tree.gameObject.AddComponent<CapsuleCollider>();
+                    trunk.center = new Vector3(0f, 2f, 0f);
+                    trunk.radius = 0.4f;
+                    trunk.height = 4f;
+                }
+            }
+            else
+            {
+                tree.localScale = Vector3.one * Random.Range(0.8f, 1.3f);
+                Visuals.Primitive(PrimitiveType.Cylinder, "Tronc", tree, new Vector3(0, 2f, 0), new Vector3(0.5f, 2f, 0.5f), new Color(0.4f, 0.27f, 0.16f));
+                Color leaves = Color.Lerp(new Color(0.15f, 0.4f, 0.15f), new Color(0.3f, 0.55f, 0.2f), Random.value);
+                Visuals.Primitive(PrimitiveType.Sphere, "Feuillage", tree, new Vector3(0, 5f, 0), Vector3.one * 3.2f, leaves, false);
+                Visuals.Primitive(PrimitiveType.Sphere, "Feuillage", tree, new Vector3(0.7f, 4.2f, 0.3f), Vector3.one * 2.2f, leaves, false);
+            }
 
             var node = tree.gameObject.AddComponent<ResourceNode>();
             node.displayName = "Arbre";
@@ -556,7 +612,7 @@ namespace Imagine
             area.SetParent(parent, false);
             area.position = position;
 
-            Patch("Terre sombre", position, 34f, new Color(0.18f, 0.2f, 0.17f));
+            Patch("Terre sombre", position, 34f, new Color(0.18f, 0.2f, 0.17f), WorldTerrain.Paint.ForestFloor);
 
             // Cercle de gros rochers avec une seule ouverture étroite (au nord-est).
             for (int i = 0; i < 16; i++)

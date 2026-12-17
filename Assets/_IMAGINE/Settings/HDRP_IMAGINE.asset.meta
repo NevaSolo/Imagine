@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: f5d265c01ec549e99835cf47b71d0f77
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 121175
+  packageName: 'Book Of The Dead: Environment'
+  packageVersion: 1.1
+  assetPath: Assets/Shaders/HDRenderPipelineAsset-BotD.asset
+  uploadId: 569154

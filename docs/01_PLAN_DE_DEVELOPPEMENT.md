@@ -11,7 +11,7 @@ Le kit couvre déjà les phases 1 à 4 (version prototype). Les cases ☑ indiqu
 Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de base.
 
 - ☑ Installer Unity 6 LTS et lancer la scène de test du kit (voir README)
-- ☑ Le dépôt est un vrai projet Unity (Unity 6000.0.40f1, URP) qui s'ouvre directement dans Unity Hub
+- ☑ Le dépôt est un vrai projet Unity (Unity 6000.0.40f1, HDRP) qui s'ouvre directement dans Unity Hub
 - ☑ Claude connecté à l'éditeur : package `com.unity.pipeline` + serveur MCP `unity-editor-mcp`
 - ☐ Suivre le parcours gratuit **Unity Learn › Unity Essentials** (https://learn.unity.com)
 - ☐ Comprendre : *GameObject*, *Component*, *Transform*, *Prefab*, *Inspector*, *Hierarchy*, *Console*
@@ -75,8 +75,8 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 
 ## Phase 5 — Le monde (en continu)
 
-- ☐ Remplacer le sol plat par un **Terrain** Unity (montagnes, rivières, sentiers)
-- ☐ Placer de vrais modèles (arbres, rochers, maisons) — garder les mêmes scripts !
+- ☑ Remplacer le sol plat par un **Terrain** Unity : textures Book of the Dead, collines au bord, sentiers peints (rivières : à faire)
+- ◐ Placer de vrais modèles (arbres, rochers, maisons) — garder les mêmes scripts ! *(arbres : pins Book of the Dead ✔ ; rochers et maisons : à faire)*
 - ☐ Zones de danger croissant : prairie → forêt → montagnes → terres maudites
 - ☐ Zones « difficiles d'accès » : falaises, ponts à réparer, passages qui demandent un objet
 - ☐ Plusieurs types de monstres et des boss

@@ -232,11 +232,7 @@ namespace Imagine
             var lightGo = new GameObject("Lumière");
             lightGo.transform.SetParent(fire.transform, false);
             lightGo.transform.localPosition = new Vector3(0, 1f, 0);
-            var light = lightGo.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(1f, 0.6f, 0.25f);
-            light.range = 8f;
-            light.intensity = 2f;
+            HdrpLighting.AddPointLight(lightGo, new Color(1f, 0.6f, 0.25f), 10f, 1200f); // lumens (HDRP)
             fire.AddComponent<CraftingStation>().type = CraftingStationType.Campfire; // on y cuisine
             Campfire = Building("feu_camp", "Feu de camp", fire, new Vector3(1.3f, 0.5f, 1.3f), A(Wood, 2), A(Stone, 5));
 

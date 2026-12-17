@@ -5,7 +5,7 @@ namespace Imagine
 {
     /// <summary>
     /// Outils pour fabriquer des visuels de prototype avec des formes simples (cubes, sphères...).
-    /// Fonctionne avec le rendu par défaut ET avec URP, car on copie le matériau par défaut
+    /// Fonctionne avec tous les pipelines (ici HDRP), car on copie le matériau par défaut
     /// des primitives au lieu de chercher un shader par son nom.
     /// </summary>
     public static class Visuals
@@ -45,6 +45,8 @@ namespace Imagine
             {
                 if (baseMaterial == null) baseMaterial = renderer.sharedMaterial;
                 material = new Material(baseMaterial) { color = color };
+                // HDRP : le matériau par défaut est assez brillant (sol « mouillé ») → surfaces mates.
+                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.15f);
                 cache[color] = material;
             }
             renderer.sharedMaterial = material;

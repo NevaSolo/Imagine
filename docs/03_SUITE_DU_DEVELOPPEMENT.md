@@ -19,8 +19,8 @@ Un projet de cette taille **va** casser un jour. Git te permet de revenir en arr
 
 ## 3. Vers un rendu réaliste
 
-- **URP** (fourni par le modèle *Universal 3D*) : beau, performant, idéal pour un monde ouvert multijoueur. **Recommandé.**
-- **HDRP** : plus photoréaliste mais bien plus exigeant (PC haut de gamme seulement). À éviter pour un premier projet.
+- Le projet utilise **HDRP** (photoréaliste, PC uniquement) pour profiter du pack *Book of the Dead*. Unités physiques : soleil ≈ 100 000 lux, lampe ≈ 800 lumens ; ciel, brouillard et exposition passent par des **Volumes** (`World/HdrpLighting.cs`).
+- Si un jour il faut viser les consoles légères ou le mobile, il faudra repasser en **URP** (matériaux et lumières à convertir).
 - Le réalisme vient surtout de : l'**éclairage** (skybox HDRI, *Volumes* de post-traitement : bloom, color grading, ambient occlusion), le **Terrain** avec de bonnes textures, la **végétation** dense, le **brouillard**.
 - Assets gratuits de qualité : **Quixel Megascans** (via Fab), **Poly Haven** (textures, HDRI), **Mixamo** (personnages + animations gratuites), l'**Asset Store** (filtre « Free »).
 - Les scripts du kit ne dépendent pas des formes : remplace la capsule par un modèle Mixamo, le cylindre par un arbre réaliste — `ResourceNode`, `MonsterAI` etc. restent identiques.

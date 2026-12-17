@@ -67,7 +67,10 @@ Trois idées à retenir :
 | `UI/GameHUD` | Interface | `OnGUI` (prototype) |
 | `World/TestSceneBuilder` | Génère la scène | comment assembler tous les composants |
 | `Survival/SurvivalStats` | Faim, soif, endurance | des valeurs qui évoluent avec `Time.deltaTime` |
-| `World/DayNightCycle` | Jour/nuit | `RenderSettings`, rotation de la lumière, valeur partagée (`static`) |
+| `World/DayNightCycle` | Jour/nuit | Soleil en lux, lune, exposition HDRP, valeur partagée (`static`) |
+| `World/WorldTerrain` | Terrain généré par code | `TerrainData` : relief (collines au bord), peinture des textures (places, chemins, forêt) |
+| `World/EnvironmentPalette` | Liste du décor (ScriptableObject) | Pointe vers les textures et pins Book of the Dead ; vide = formes simples |
+| `World/HdrpLighting` | Outils d'éclairage HDRP | Lumières en unités physiques, `Volume` créé par code (ciel, exposition, brouillard) |
 | `Storage/StorageChest` | Coffre | réutiliser un composant (`Inventory`) sur un autre objet |
 | `Save/SaveSystem` | Sauvegarde JSON | `JsonUtility`, `File`, séparer données et objets Unity |
 | `Save/ContentRegistry` | id → objet | les dictionnaires (`Dictionary`) |
