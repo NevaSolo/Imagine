@@ -51,6 +51,8 @@ namespace Imagine
         {
             if (player == null) return;
 
+            if (CharacterCreator.IsOpen) return; // pas de sauvegarde ni de chargement pendant la création du personnage
+
             if (Input.GetKeyDown(saveKey)) Save(true);
             if (Input.GetKeyDown(loadKey)) Load();
 
@@ -70,6 +72,8 @@ namespace Imagine
 
         public void Save(bool announce)
         {
+            // Personnage pas encore créé : rien à sauvegarder (on garderait sinon un joueur « vide »).
+            if (CharacterCreator.IsOpen) return;
             var health = player.GetComponent<Health>();
             if (health != null && health.IsDead) return; // on ne sauvegarde pas pendant la mort
             if (player.transform.position.y < MinValidHeight) return; // tombé hors du monde : on garde l'ancienne sauvegarde

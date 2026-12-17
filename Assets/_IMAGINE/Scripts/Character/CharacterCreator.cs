@@ -257,7 +257,8 @@ namespace Imagine
                 if (i == (int)step) t = $"<color=#ffd54a><b>{t}</b></color>";
                 else if (i < (int)step) t = $"<color=#9fd89f>{t}</color>";
                 else t = $"<color=#999999>{t}</color>";
-                GUILayout.Label(t, stepStyle);
+                // Largeur mesurée sur le texte : sinon IMGUI rétrécit l'étape en gras et « Pseudo » passe à la ligne (invisible).
+                GUILayout.Label(t, stepStyle, GUILayout.Width(stepStyle.CalcSize(new GUIContent(t)).x + 6f));
                 if (i < StepTitles.Length - 1) GUILayout.Label("›", stepStyle, GUILayout.Width(12));
             }
             GUILayout.FlexibleSpace();
@@ -534,7 +535,7 @@ namespace Imagine
             subtitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, richText = true };
             textStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true, wordWrap = true };
             smallStyle = new GUIStyle(textStyle) { fontSize = 11 };
-            stepStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true };
+            stepStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true, wordWrap = false };
             fieldStyle = new GUIStyle(GUI.skin.textField) { fontSize = 18, alignment = TextAnchor.MiddleLeft };
             bigButtonStyle = new GUIStyle(GUI.skin.button) { fontSize = 14, fontStyle = FontStyle.Bold };
         }

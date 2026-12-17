@@ -55,6 +55,10 @@ namespace Imagine
             exposure.mode.value = ExposureMode.Fixed;
             exposure.fixedExposure.value = 14f;
 
+            // Pas de flou de mouvement : il brouille le personnage quand la caméra tourne autour de lui.
+            var motionBlur = profile.Add<MotionBlur>(true);
+            motionBlur.intensity.value = 0f;
+
             fog = profile.Add<Fog>(true);
             fog.enabled.value = true;
             fog.meanFreePath.value = 220f;
