@@ -34,6 +34,8 @@ namespace Imagine
         private Merchant merchant;
         private StorageChest chest;
         private SurvivalStats survival;
+        private PlayerIdentity identity;
+        private PlayerRace playerRace;
 
         private bool showHelp = true;
         private Vector2 craftScroll, shopScroll;
@@ -72,12 +74,17 @@ namespace Imagine
             crafting = player.GetComponent<CraftingSystem>();
             building = player.GetComponent<BuildingSystem>();
             survival = player.GetComponent<SurvivalStats>();
+            identity = player.GetComponent<PlayerIdentity>();
+            playerRace = player.GetComponent<PlayerRace>();
         }
 
         // ------------------------------------------------------------------ Ouverture des menus
 
         public void Open(Panel panel)
         {
+            // On quitte l'écran du coffre : il se referme (animation du couvercle plus tard).
+            if (Current == Panel.Chest && panel != Panel.Chest && chest != null) chest.NotifyClosed();
+
             Current = panel;
             UIState.MenuOpen = panel != Panel.None;
             ApplyCursor();
@@ -91,8 +98,10 @@ namespace Imagine
 
         public void OpenChest(StorageChest c)
         {
+            if (Current == Panel.Chest && chest != null && chest != c) chest.NotifyClosed();
             chest = c;
             Open(Panel.Chest);
+            if (chest != null) chest.NotifyOpened();
         }
 
         private void Toggle(Panel panel) => Open(Current == panel ? Panel.None : panel);
@@ -107,6 +116,8 @@ namespace Imagine
         {
             foreach (var action in pendingActions) action();
             pendingActions.Clear();
+
+            if (CharacterCreator.IsOpen) return; // l'écran de création a la main
 
             if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I)) Toggle(Panel.Inventory);
             if (Input.GetKeyDown(KeyCode.C)) Toggle(Panel.Crafting);
@@ -130,7 +141,7 @@ namespace Imagine
 
         private void OnGUI()
         {
-            if (player == null) return;
+            if (player == null || CharacterCreator.IsOpen) return;
             EnsureStyles();
 
             scale = Screen.height / referenceHeight;
@@ -186,8 +197,14 @@ namespace Imagine
 
         private void DrawStatus()
         {
-            GUI.Box(new Rect(10, 10, 280, 152), "");
+            GUI.Box(new Rect(10, 10, 280, 174), "");
             float y = 14;
+
+            // Pseudo et race
+            string who = identity != null ? identity.playerName : "Aventurier";
+            string raceName = playerRace != null && playerRace.Race != null ? playerRace.Race.FullName : "";
+            GUI.Label(new Rect(20, y, 260, 20), $"<b>{who}</b>  <color=#bbbbbb>{raceName}</color>", richStyle);
+            y += 22;
             if (DayNightCycle.Instance != null)
             {
                 string icon = DayNightCycle.IsNight ? "<color=#9fb4ff>☾ Nuit</color>" : "<color=#ffd54a>☀ Jour</color>";
@@ -310,7 +327,7 @@ namespace Imagine
             GUILayout.Label("<b>MODE CONSTRUCTION</b>   [1-9] choisir   [R] tourner   [Clic G] placer   [Clic D / B] quitter", richStyle);
             for (int i = 0; i < list.Count; i++)
             {
-                string line = $"{i + 1}. {list[i].displayName}  —  {list[i].CostText}";
+                string line = $"{i + 1}. {list[i].displayName}  —  {building.CostText(list[i])}";
                 if (i == building.SelectedIndex) line = $"<color=#7dff7d><b>▶ {line}</b></color>";
                 GUILayout.Label(line, richStyle);
             }
@@ -477,8 +494,9 @@ namespace Imagine
             foreach (var entry in merchant.stock)
             {
                 if (entry.item == null) continue;
-                GUI.enabled = gold >= entry.price;
-                if (GUILayout.Button($"{entry.item.displayName} — {entry.price} or", GUILayout.Height(28)))
+                int price = merchant.BuyPrice(entry, inventory);
+                GUI.enabled = gold >= price;
+                if (GUILayout.Button($"{entry.item.displayName} — {price} or", GUILayout.Height(28)))
                 {
                     Merchant.ShopEntry e = entry;
                     pendingActions.Add(() => merchant.Buy(e, inventory));
@@ -495,7 +513,7 @@ namespace Imagine
             {
                 if (slot.IsEmpty || !merchant.CanSell(slot.item) || !listed.Add(slot.item)) continue;
                 ItemData item = slot.item;
-                string label = $"{item.displayName} (x{inventory.Count(item)}) — +{merchant.SellPrice(item)} or";
+                string label = $"{item.displayName} (x{inventory.Count(item)}) — +{merchant.SellPrice(item, inventory)} or";
                 if (GUILayout.Button(label, GUILayout.Height(28)))
                     pendingActions.Add(() => merchant.Sell(item, inventory));
             }

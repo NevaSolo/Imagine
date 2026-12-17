@@ -76,6 +76,7 @@ namespace Imagine
 
             alreadyHit.Clear();
             bool hitSomething = false;
+            ResourceNode hitNode = null;   // pour choisir l'animation (couper / miner / frapper)
             for (int i = 0; i < count; i++)
             {
                 Collider col = buffer[i];
@@ -85,7 +86,11 @@ namespace Imagine
                 var node = col.GetComponentInParent<ResourceNode>();
                 if (node != null)
                 {
-                    if (alreadyHit.Add(node) && node.Hit(equipment, inventory)) hitSomething = true;
+                    if (alreadyHit.Add(node))
+                    {
+                        if (hitNode == null) hitNode = node;
+                        if (node.Hit(equipment, inventory)) hitSomething = true;
+                    }
                     continue;
                 }
 
@@ -100,6 +105,12 @@ namespace Imagine
 
             // L'objet en main s'use d'un point par coup qui touche (phase 4).
             if (hitSomething) equipment.WearMainHand(1);
+
+            // Animation : couper si on frappe un arbre, miner si c'est un rocher, sinon un coup classique.
+            ActionType anim = ActionType.Attack;
+            if (hitNode != null && hitNode.bestTool == ToolType.Axe) anim = ActionType.ChopTree;
+            else if (hitNode != null && hitNode.bestTool == ToolType.Pickaxe) anim = ActionType.Mine;
+            CharacterActions.Trigger(this, anim, hitNode != null ? hitNode.gameObject : null, equipment.MainHand);
         }
 
         // Visualise la zone de frappe dans la vue Scene (quand le joueur est sélectionné).

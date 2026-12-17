@@ -29,6 +29,17 @@ namespace Imagine
             if (equipment != null) equipment.OnChanged -= Refresh;
         }
 
+        /// <summary>Le modèle du personnage a été reconstruit (PlayerAppearance) : on y raccroche l'équipement.</summary>
+        public void SetRig(HumanoidRig newRig)
+        {
+            rig = newRig;
+            if (shownModel != null) Destroy(shownModel);
+            shownModel = null;
+            shownItem = null;
+            armorRenderers = rig != null && rig.armor != null ? rig.armor.GetComponentsInChildren<Renderer>(true) : null;
+            Refresh();
+        }
+
         private void Refresh()
         {
             if (rig == null || equipment == null) return;

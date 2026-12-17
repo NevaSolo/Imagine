@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace Imagine
 {
-    /// <summary>Couleurs d'un personnage fait de formes simples.</summary>
+    /// <summary>
+    /// Apparence d'un personnage fait de formes simples : couleurs, coiffure et traits de race.
+    /// (Pour le joueur, elle est fabriquée par CharacterAppearance.ToLook.)
+    /// </summary>
     public class HumanoidLook
     {
         public Color skin = new Color(0.93f, 0.76f, 0.6f);
@@ -10,7 +13,21 @@ namespace Imagine
         public Color pants = new Color(0.25f, 0.27f, 0.33f);
         public Color shoes = new Color(0.32f, 0.22f, 0.14f);
         public Color hair = new Color(0.2f, 0.14f, 0.1f);
+        public Color eyes = new Color(0.1f, 0.1f, 0.12f);
         public bool dress;
+
+        // Silhouette
+        public bool feminine;
+        public float heightScale = 1f;
+        public float widthScale = 1f;
+        public HairStyle hairStyle = HairStyle.Short;
+        public bool beard;
+
+        // Traits de race
+        public EarStyle ears = EarStyle.Human;
+        public TailStyle tail = TailStyle.None;
+        public Color tailTip = Color.clear;
+        public bool snout, tusks, horns, scales;
     }
 
     /// <summary>
@@ -41,7 +58,11 @@ namespace Imagine
         {
             var model = new GameObject("Modèle").transform;
             model.SetParent(parent, false);
+            // Taille et carrure de la race (un Nain est petit et large, un Elfe grand et fin).
+            model.localScale = new Vector3(look.widthScale, look.heightScale, look.widthScale);
             var rig = model.gameObject.AddComponent<HumanoidRig>();
+            float torsoWidth = look.feminine ? 0.44f : 0.48f;
+            float shoulderX = look.feminine ? 0.29f : 0.31f;
 
             // Jambes : pivots aux hanches, accrochés au modèle (les pieds restent au sol).
             rig.hipL = Pivot("Hanche G", model, V(-0.13f, 0.9f, 0f));
@@ -51,11 +72,11 @@ namespace Imagine
                 P(PrimitiveType.Cube, "Jambe", hip, V(0f, -0.42f, 0f), V(0.17f, 0.8f, 0.19f), look.pants);
                 P(PrimitiveType.Cube, "Pied", hip, V(0f, -0.85f, 0.05f), V(0.18f, 0.1f, 0.28f), look.shoes);
             }
-            P(PrimitiveType.Cube, "Bassin", model, V(0f, 0.88f, 0f), V(0.46f, 0.14f, 0.26f), look.pants);
+            P(PrimitiveType.Cube, "Bassin", model, V(0f, 0.88f, 0f), V(look.feminine ? 0.5f : 0.46f, 0.14f, 0.26f), look.pants);
 
             // Buste : tout le haut du corps (il se penche et respire).
             rig.body = Pivot("Buste", model, V(0f, 0.9f, 0f));
-            P(PrimitiveType.Cube, "Torse", rig.body, V(0f, 0.3f, 0f), V(0.48f, 0.58f, 0.26f), look.shirt);
+            P(PrimitiveType.Cube, "Torse", rig.body, V(0f, 0.3f, 0f), V(torsoWidth, 0.58f, 0.26f), look.shirt);
             P(PrimitiveType.Cube, "Ceinture", rig.body, V(0f, 0.04f, 0f), V(0.5f, 0.08f, 0.28f), look.shoes);
             if (look.dress)
                 P(PrimitiveType.Cube, "Robe", rig.body, V(0f, -0.22f, 0f), V(0.52f, 0.5f, 0.32f), look.shirt);
@@ -63,14 +84,14 @@ namespace Imagine
             // Tête
             rig.head = Pivot("Tête", rig.body, V(0f, 0.6f, 0f));
             P(PrimitiveType.Cube, "Visage", rig.head, V(0f, 0.16f, 0f), V(0.3f, 0.3f, 0.3f), look.skin);
-            P(PrimitiveType.Cube, "Cheveux", rig.head, V(0f, 0.3f, -0.02f), V(0.32f, 0.08f, 0.34f), look.hair);
-            P(PrimitiveType.Cube, "Nuque", rig.head, V(0f, 0.2f, -0.14f), V(0.32f, 0.24f, 0.06f), look.hair);
             foreach (var x in new[] { -0.07f, 0.07f })
-                P(PrimitiveType.Cube, "Œil", rig.head, V(x, 0.18f, 0.151f), V(0.05f, 0.05f, 0.01f), new Color(0.1f, 0.1f, 0.12f));
+                P(PrimitiveType.Cube, "Œil", rig.head, V(x, 0.18f, 0.151f), V(0.05f, 0.05f, 0.01f), look.eyes);
+            BuildHair(rig.head, look);
+            BuildRaceFeatures(model, rig.head, look);
 
             // Bras : pivots aux épaules.
-            rig.shoulderL = Pivot("Épaule G", rig.body, V(-0.31f, 0.54f, 0f));
-            rig.shoulderR = Pivot("Épaule D", rig.body, V(0.31f, 0.54f, 0f));
+            rig.shoulderL = Pivot("Épaule G", rig.body, V(-shoulderX, 0.54f, 0f));
+            rig.shoulderR = Pivot("Épaule D", rig.body, V(shoulderX, 0.54f, 0f));
             foreach (var shoulder in new[] { rig.shoulderL, rig.shoulderR })
             {
                 P(PrimitiveType.Cube, "Bras", shoulder, V(0f, -0.27f, 0f), V(0.14f, 0.56f, 0.15f), look.shirt);
@@ -89,6 +110,103 @@ namespace Imagine
             rig.armor.gameObject.SetActive(false);
 
             return rig;
+        }
+
+        private static void BuildHair(Transform head, HumanoidLook look)
+        {
+            switch (look.hairStyle)
+            {
+                case HairStyle.Short:
+                    P(PrimitiveType.Cube, "Cheveux", head, V(0f, 0.3f, -0.02f), V(0.32f, 0.08f, 0.34f), look.hair);
+                    P(PrimitiveType.Cube, "Nuque", head, V(0f, 0.2f, -0.14f), V(0.32f, 0.24f, 0.06f), look.hair);
+                    break;
+                case HairStyle.Long:
+                    P(PrimitiveType.Cube, "Cheveux", head, V(0f, 0.3f, -0.02f), V(0.32f, 0.08f, 0.34f), look.hair);
+                    P(PrimitiveType.Cube, "Nuque", head, V(0f, 0.07f, -0.155f), V(0.33f, 0.48f, 0.05f), look.hair);
+                    foreach (var x in new[] { -0.16f, 0.16f })
+                        P(PrimitiveType.Cube, "Mèche", head, V(x, 0.12f, -0.05f), V(0.03f, 0.34f, 0.2f), look.hair);
+                    break;
+                case HairStyle.Ponytail:
+                    P(PrimitiveType.Cube, "Cheveux", head, V(0f, 0.3f, -0.02f), V(0.32f, 0.08f, 0.34f), look.hair);
+                    P(PrimitiveType.Cube, "Nuque", head, V(0f, 0.22f, -0.14f), V(0.32f, 0.2f, 0.06f), look.hair);
+                    P(PrimitiveType.Cube, "Queue de cheval", head, V(0f, 0.08f, -0.21f), V(0.09f, 0.3f, 0.08f), look.hair, V(15f, 0f, 0f));
+                    break;
+                // HairStyle.Shaved : pas de cheveux.
+            }
+
+            if (look.beard)
+                P(PrimitiveType.Cube, "Barbe", head, V(0f, 0.04f, 0.13f), V(0.27f, 0.16f, 0.07f), look.hair);
+        }
+
+        /// <summary>Oreilles, museau, défenses, cornes, écailles et queue selon la race.</summary>
+        private static void BuildRaceFeatures(Transform model, Transform head, HumanoidLook look)
+        {
+            Color fur = look.skin, dark = Dark(look.skin, 0.25f);
+
+            foreach (var s in new[] { -1f, 1f })
+            {
+                switch (look.ears)
+                {
+                    case EarStyle.Elf:   // longues et pointues, vers l'extérieur
+                        P(PrimitiveType.Cube, "Oreille", head, V(s * 0.165f, 0.2f, -0.02f), V(0.03f, 0.18f, 0.07f), fur, V(0f, 0f, -s * 35f));
+                        break;
+                    case EarStyle.Tall:  // loup, renard : dressées sur le crâne
+                        P(PrimitiveType.Cube, "Oreille", head, V(s * 0.1f, 0.38f, -0.02f), V(0.09f, 0.16f, 0.05f), dark, V(0f, 0f, -s * 12f));
+                        break;
+                    case EarStyle.Round: // ours
+                        P(PrimitiveType.Sphere, "Oreille", head, V(s * 0.13f, 0.33f, -0.02f), V(0.11f, 0.11f, 0.05f), dark);
+                        break;
+                    case EarStyle.Cat:   // triangles (cube posé sur la pointe)
+                        P(PrimitiveType.Cube, "Oreille", head, V(s * 0.1f, 0.34f, 0f), V(0.1f, 0.1f, 0.04f), dark, V(0f, 0f, 45f));
+                        break;
+                }
+
+                if (look.tusks)
+                    P(PrimitiveType.Cube, "Défense", head, V(s * 0.065f, 0.06f, 0.16f), V(0.03f, 0.07f, 0.03f), Bone);
+                if (look.horns)
+                    P(PrimitiveType.Cube, "Corne", head, V(s * 0.1f, 0.36f, -0.06f), V(0.05f, 0.18f, 0.05f),
+                      new Color(0.82f, 0.76f, 0.62f), V(-35f, 0f, -s * 10f));
+                if (look.scales)
+                    P(PrimitiveType.Cube, "Écailles", head, V(s * 0.151f, 0.12f, 0.03f), V(0.01f, 0.08f, 0.12f), dark);
+            }
+
+            if (look.snout)
+            {
+                P(PrimitiveType.Cube, "Museau", head, V(0f, 0.09f, 0.19f), V(0.16f, 0.12f, 0.1f), Light(fur, 0.2f));
+                P(PrimitiveType.Cube, "Truffe", head, V(0f, 0.125f, 0.245f), V(0.06f, 0.04f, 0.02f), new Color(0.08f, 0.07f, 0.07f));
+            }
+
+            if (look.scales) // crête sur le crâne
+                foreach (var z in new[] { 0.06f, -0.04f, -0.13f })
+                    P(PrimitiveType.Cube, "Crête", head, V(0f, 0.33f, z), V(0.04f, 0.06f, 0.07f), Dark(fur, 0.35f));
+
+            if (look.tail == TailStyle.None) return;
+
+            // La queue part du bas du dos ; un angle X négatif la fait pendre vers le bas.
+            var tail = Pivot("Queue", model, V(0f, 0.86f, -0.14f));
+            Color tip = look.tailTip.a > 0f ? look.tailTip : dark;
+            switch (look.tail)
+            {
+                case TailStyle.Bushy:
+                    tail.localRotation = Quaternion.Euler(-35f, 0f, 0f);
+                    P(PrimitiveType.Cube, "Fourrure", tail, V(0f, 0f, -0.25f), V(0.13f, 0.13f, 0.5f), fur);
+                    P(PrimitiveType.Cube, "Bout", tail, V(0f, 0f, -0.53f), V(0.1f, 0.1f, 0.08f), tip);
+                    break;
+                case TailStyle.Thin:
+                    tail.localRotation = Quaternion.Euler(-20f, 0f, 0f);
+                    P(PrimitiveType.Cube, "Queue", tail, V(0f, 0f, -0.3f), V(0.05f, 0.05f, 0.6f), fur);
+                    P(PrimitiveType.Cube, "Bout", tail, V(0f, 0f, -0.61f), V(0.06f, 0.06f, 0.05f), tip);
+                    break;
+                case TailStyle.Short:
+                    tail.localRotation = Quaternion.Euler(-10f, 0f, 0f);
+                    P(PrimitiveType.Cube, "Queue", tail, V(0f, 0f, -0.06f), V(0.12f, 0.11f, 0.12f), fur);
+                    break;
+                case TailStyle.Reptile:
+                    tail.localRotation = Quaternion.Euler(-45f, 0f, 0f);
+                    P(PrimitiveType.Cube, "Queue", tail, V(0f, 0f, -0.2f), V(0.17f, 0.15f, 0.42f), fur);
+                    P(PrimitiveType.Cube, "Pointe", tail, V(0f, 0f, -0.55f), V(0.1f, 0.09f, 0.32f), dark);
+                    break;
+            }
         }
 
         // ================================================================== Monstres

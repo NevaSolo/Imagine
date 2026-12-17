@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -31,6 +32,16 @@ namespace Imagine
 
         [Header("Repousse")]
         public float respawnTime = 60f;
+
+        [Header("Animation")]
+        [Tooltip("Délai (s) avant que la ressource épuisée disparaisse : laisse le temps à une animation " +
+                 "(arbre qui tombe, rocher qui éclate). 0 = disparaît tout de suite.")]
+        [Min(0)] public float depleteDelay = 0f;
+
+        /// <summary>Frappée avec succès / épuisée / repoussée (pour les futures animations et effets).</summary>
+        public event Action<ResourceNode> OnHitEvent;
+        public event Action<ResourceNode> OnDepleted;
+        public event Action<ResourceNode> OnRespawned;
 
         private int hitsLeft;
         private Renderer[] renderers;
@@ -78,8 +89,13 @@ namespace Imagine
 
             // Bon outil : rendement normal + bonus selon le niveau. Sinon : 1 seule ressource.
             int amount = rightTool
-                ? Random.Range(minPerHit, maxPerHit + 1) + (equipment.CurrentToolTier - minTier)
+                ? UnityEngine.Random.Range(minPerHit, maxPerHit + 1) + (equipment.CurrentToolTier - minTier)
                 : 1;
+
+            // Instinct de race : les Elfes récoltent plus de bois, les Nains plus de pierre.
+            RaceInstinct race = PlayerRace.Of(inventory);
+            float yieldMult = bestTool == ToolType.Axe ? race.woodYield : bestTool == ToolType.Pickaxe ? race.stoneYield : 1f;
+            amount = RaceInstinct.Scale(amount, yieldMult);
 
             int left = inventory.Add(resource, amount);
             if (amount - left > 0) MessageLog.Add($"+{amount - left} {resource.displayName}", MessageLog.Good);
@@ -87,6 +103,7 @@ namespace Imagine
 
             hitsLeft--;
             StartCoroutine(HitShake());
+            OnHitEvent?.Invoke(this);
             if (IsDepleted) StartCoroutine(RespawnRoutine());
             return true;
         }
@@ -101,16 +118,28 @@ namespace Imagine
 
         private IEnumerator RespawnRoutine()
         {
-            SetVisible(false);
+            OnDepleted?.Invoke(this);
+
+            // On ne peut plus la frapper tout de suite, mais elle reste visible pendant l'animation.
+            SetCollidersEnabled(false);
+            if (depleteDelay > 0f) yield return new WaitForSeconds(depleteDelay);
+            SetRenderersEnabled(false);
+
             yield return new WaitForSeconds(respawnTime);
             hitsLeft = hitsToDeplete;
-            SetVisible(true);
+            SetRenderersEnabled(true);
+            SetCollidersEnabled(true);
+            OnRespawned?.Invoke(this);
         }
 
-        private void SetVisible(bool visible)
+        private void SetRenderersEnabled(bool visible)
         {
-            foreach (var r in renderers) r.enabled = visible;
-            foreach (var c in colliders) c.enabled = visible;
+            foreach (var r in renderers) if (r != null) r.enabled = visible;
+        }
+
+        private void SetCollidersEnabled(bool enabled)
+        {
+            foreach (var c in colliders) if (c != null) c.enabled = enabled;
         }
     }
 }

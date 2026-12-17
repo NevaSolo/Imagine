@@ -28,6 +28,8 @@ namespace Imagine
         public float minExposure = 1.5f;
         [Tooltip("Décalage d'exposition : négatif = image plus claire.")]
         public float exposureBias = -2.8f;
+        [Tooltip("Éclaircissement maximal de la nuit (en EV) pour une vision nocturne parfaite (instinct Feral).")]
+        public float nightVisionBoost = 1.5f;
 
         [Header("Couleurs")]
         public Color moonColor = new Color(0.6f, 0.7f, 1f);
@@ -40,6 +42,12 @@ namespace Imagine
         /// <summary>0 = plein jour, 1 = pleine nuit (transition douce au crépuscule).</summary>
         public static float NightFactor => Instance != null ? Instance.nightFactor : 0f;
         public static bool IsNight => NightFactor > 0.5f;
+
+        /// <summary>Vision nocturne du joueur local (0 à 1), réglée par PlayerRace : la nuit paraît plus claire.</summary>
+        public static float NightVision { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetNightVision() => NightVision = 0f;
 
         public string ClockText => $"Jour {Day} — {Mathf.FloorToInt(Hour):00}:{Mathf.FloorToInt(Hour % 1f * 60f):00}";
 
@@ -140,7 +148,8 @@ namespace Imagine
 
             // Exposition « physique » : on règle l'œil de la caméra sur la lumière reçue.
             if (exposure != null)
-                exposure.fixedExposure.value = Mathf.Max(minExposure, Mathf.Log(sunLux + moonNow + 1f, 2f) + exposureBias);
+                exposure.fixedExposure.value = Mathf.Max(minExposure, Mathf.Log(sunLux + moonNow + 1f, 2f) + exposureBias)
+                                               - NightVision * nightFactor * nightVisionBoost;
         }
     }
 }

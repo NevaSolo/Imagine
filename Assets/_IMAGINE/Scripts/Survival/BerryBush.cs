@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -17,23 +18,31 @@ namespace Imagine
 
         private bool ready = true;
 
+        /// <summary>Baies cueillies / repoussées (pour une future animation du buisson).</summary>
+        public event Action OnPicked;
+        public event Action OnRegrown;
+
         public string Prompt => "Cueillir des baies";
         public bool CanInteract => ready && berry != null;
 
         public void Interact(PlayerInteractor player)
         {
-            int amount = Random.Range(minAmount, maxAmount + 1);
+            int amount = UnityEngine.Random.Range(minAmount, maxAmount + 1);
+            amount = RaceInstinct.Scale(amount, PlayerRace.Of(player).berryYield);
             int left = player.Inventory.Add(berry, amount);
             if (amount - left > 0) MessageLog.Add($"+{amount - left} {berry.displayName}", MessageLog.Good);
             if (left > 0) MessageLog.Add("Inventaire plein !", MessageLog.Bad);
+            CharacterActions.Trigger(player, ActionType.Harvest, gameObject, berry);
             StartCoroutine(Regrow());
         }
 
         private IEnumerator Regrow()
         {
             SetBerries(false);
+            OnPicked?.Invoke();
             yield return new WaitForSeconds(regrowTime);
             SetBerries(true);
+            OnRegrown?.Invoke();
         }
 
         private void SetBerries(bool visible)

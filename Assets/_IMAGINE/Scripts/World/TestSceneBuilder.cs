@@ -227,6 +227,7 @@ namespace Imagine
             merchant.merchantName = "Marchande Elva";
             merchant.currency = Content.Gold;
             merchant.stock = new List<Merchant.ShopEntry>(Content.ShopStock);
+            AddAnimationHooks(stall.gameObject); // salut et échanges de la marchande
         }
 
         // ------------------------------------------------------------------ Forêt
@@ -663,6 +664,17 @@ namespace Imagine
             new GameObject("Système de sauvegarde").AddComponent<SaveSystem>();
         }
 
+        /// <summary>
+        /// Prépare un personnage pour les animations : CharacterActions annonce ses actions,
+        /// AnimatorBridge les transmettra à un Animator le jour où un vrai modèle animé sera ajouté.
+        /// (Voir docs/05_ANIMATIONS.md.)
+        /// </summary>
+        private static void AddAnimationHooks(GameObject character)
+        {
+            if (character.GetComponent<CharacterActions>() == null) character.AddComponent<CharacterActions>();
+            if (character.GetComponent<AnimatorBridge>() == null) character.AddComponent<AnimatorBridge>();
+        }
+
         // ------------------------------------------------------------------ Joueur
 
         private void CreatePlayer()
@@ -676,16 +688,14 @@ namespace Imagine
             controller.radius = 0.35f;
             controller.center = new Vector3(0f, 0.9f, 0f);
 
-            // Visuel : un personnage fait de formes simples, animé (voir ModelFactory, HumanoidAnimator).
-            HumanoidRig rig = ModelFactory.BuildHumanoid(player.transform, new HumanoidLook());
-            rig.gameObject.AddComponent<HumanoidAnimator>();
-
             // Couche "Ignore Raycast" (n°2) : la caméra et la visée de construction passent à travers le joueur.
-            Visuals.SetLayerRecursive(player, 2);
+            // (Le modèle, construit plus bas par PlayerAppearance, prend la même couche.)
+            player.layer = 2;
 
             var health = player.AddComponent<Health>();
             health.SetMax(100f);
-            player.AddComponent<PlayerIdentity>().playerName = "NevaSolo";
+            player.AddComponent<PlayerIdentity>(); // le pseudo vient du profil (écran de création)
+            AddAnimationHooks(player);
             player.AddComponent<SurvivalStats>();
             player.AddComponent<Inventory>();
             var equipment = player.AddComponent<PlayerEquipment>();
@@ -706,7 +716,22 @@ namespace Imagine
 
             var held = player.AddComponent<HeldItemVisual>();
             held.equipment = equipment;
-            held.rig = rig;
+
+            // Personnage : pseudo, race (instinct) et apparence viennent du PROFIL.
+            // Pas encore de profil (première partie) → apparence par défaut + écran de création.
+            player.AddComponent<PlayerRace>();
+            var appearance = player.AddComponent<PlayerAppearance>();
+            PlayerProfile profile = ProfileStore.Load();
+            if (profile != null)
+            {
+                PlayerAppearance.ApplyProfile(player, profile);
+            }
+            else
+            {
+                RaceData race = RaceCatalog.Default;
+                appearance.Rebuild(race.presets[0].ToLook(race));
+                new GameObject("Création du personnage").AddComponent<CharacterCreator>();
+            }
 
             // Caméra
             Camera cam = Camera.main;
@@ -759,6 +784,7 @@ namespace Imagine
             health.SetMax(45f);
 
             var ai = wolf.AddComponent<MonsterAI>();
+            AddAnimationHooks(wolf);
             ai.displayName = "Loup";
             ai.barHeight = 1.7f;
             ai.moveSpeed = 2f;
@@ -794,6 +820,7 @@ namespace Imagine
             health.SetMax(500f);
 
             var ai = golem.AddComponent<MonsterAI>();
+            AddAnimationHooks(golem);
             ai.displayName = "Golem ancien (très dangereux)";
             ai.barHeight = 5f;
             ai.moveSpeed = 1.5f;

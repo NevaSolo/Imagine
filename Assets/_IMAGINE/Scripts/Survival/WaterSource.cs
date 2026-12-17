@@ -26,6 +26,7 @@ namespace Imagine
                 return;
             }
             survival.Eat(0f, thirstPerDrink);
+            CharacterActions.Trigger(player, ActionType.Drink, gameObject);
             MessageLog.Add($"Vous buvez une gorgée d'eau fraîche. (+{thirstPerDrink:0} soif)", MessageLog.Good);
         }
     }

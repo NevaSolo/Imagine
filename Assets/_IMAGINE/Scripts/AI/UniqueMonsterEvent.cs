@@ -33,6 +33,8 @@ namespace Imagine
         public int firstDay = 2;
         [Range(0f, 1f)] public float chancePerNight = 0.35f;
         public string dawnMessage = "La créature s'évanouit avec l'aube...";
+        [Tooltip("Durée (s) de l'animation de disparition à l'aube avant que le monstre soit retiré. 0 = immédiat.")]
+        [Min(0)] public float despawnDelay = 0f;
 
         [Header("Déclencheur : offrande")]
         public string altarName = "Autel ancien";
@@ -66,7 +68,9 @@ namespace Imagine
                 var ai = current.GetComponent<MonsterAI>();
                 if (ai != null && !ai.IsDead && !ai.IsInCombat)
                 {
-                    Destroy(current);
+                    ai.enabled = false; // il cesse d'agir pendant qu'il s'évanouit
+                    CharacterActions.Trigger(ai, ActionType.Despawn);
+                    Destroy(current, despawnDelay);
                     current = null;
                     MessageLog.Add(dawnMessage);
                 }
@@ -109,6 +113,7 @@ namespace Imagine
                 }
             }
             foreach (var o in offering) player.Inventory.Remove(o.item, o.amount);
+            CharacterActions.Trigger(player, ActionType.Offering, gameObject);
             Spawn();
         }
 
@@ -133,6 +138,7 @@ namespace Imagine
             current = Instantiate(monsterTemplate, position + Vector3.up * 0.2f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             current.name = monsterTemplate.name.Replace("Modèle - ", "");
             current.SetActive(true);
+            CharacterActions.Trigger(current.transform, ActionType.Spawn);
 
             // 🌐 En multijoueur : annonce envoyée à tous les joueurs du serveur.
             MessageLog.Add(appearMessage, new Color(0.8f, 0.6f, 1f));

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Imagine
@@ -14,6 +15,11 @@ namespace Imagine
 
         public Inventory Storage { get; private set; }
 
+        /// <summary>Ouvert / refermé (pour une future animation du couvercle et un son).</summary>
+        public event Action OnOpened;
+        public event Action OnClosed;
+        public bool IsOpen { get; private set; }
+
         public string Prompt => $"Ouvrir : {chestName}";
         public bool CanInteract => true;
 
@@ -24,7 +30,23 @@ namespace Imagine
 
         public void Interact(PlayerInteractor player)
         {
+            CharacterActions.Trigger(player, ActionType.OpenChest, gameObject);
             if (GameHUD.Instance != null) GameHUD.Instance.OpenChest(this);
+        }
+
+        // Appelés par GameHUD quand l'écran du coffre s'ouvre / se ferme.
+        public void NotifyOpened()
+        {
+            if (IsOpen) return;
+            IsOpen = true;
+            OnOpened?.Invoke();
+        }
+
+        public void NotifyClosed()
+        {
+            if (!IsOpen) return;
+            IsOpen = false;
+            OnClosed?.Invoke();
         }
     }
 }

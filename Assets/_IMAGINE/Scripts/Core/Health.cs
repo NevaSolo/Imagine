@@ -15,6 +15,9 @@ namespace Imagine
         [Tooltip("Réduction des dégâts : 0 = aucune, 0.3 = -30 %. Modifiée par l'armure équipée.")]
         [Range(0f, 0.9f)] public float armor = 0f;
 
+        [Tooltip("Multiplicateur des dégâts reçus (1 = normal). Utilisé par l'instinct de race (ex : Drakéide la nuit).")]
+        public float damageTakenMultiplier = 1f;
+
         public float Max => maxHealth;
         public float Current { get; private set; }
         public bool IsDead => Current <= 0f;
@@ -44,7 +47,7 @@ namespace Imagine
         {
             if (IsDead || amount <= 0f) return;
 
-            float finalDamage = amount * (1f - Mathf.Clamp01(armor));
+            float finalDamage = amount * Mathf.Max(0f, damageTakenMultiplier) * (1f - Mathf.Clamp01(armor));
             Current = Mathf.Max(0f, Current - finalDamage);
 
             OnDamaged?.Invoke(finalDamage, source);

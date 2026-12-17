@@ -45,6 +45,7 @@ namespace Imagine
             var survival = GetComponent<SurvivalStats>();
             if (survival != null) survival.RefillForRespawn();
             MessageLog.Add("Vous vous réveillez au village.");
+            CharacterActions.Trigger(this, ActionType.Respawn);
         }
     }
 }

@@ -74,6 +74,7 @@ L'éclairage est physique (HDRP) : soleil en lux, lampes en lumens, ciel *Physic
 
 ### Ce que tu peux tester tout de suite (la boucle de jeu)
 
+0. **Créer ton personnage** : au premier lancement, choisis ton pseudo, ta race (Humain, Elfe, Nain, Orc, Feral ou Drakéide) et ton apparence. Chaque race a son **instinct**, mais personne n'a de pouvoir au départ. Voir [docs/06](docs/06_PERSONNAGE_ET_RACES.md).
 1. **Survivre** : ramasse les branches et cailloux autour de toi (`E`).
 2. **Fabriquer** : `C` → *Hache en pierre* et *Pioche en pierre*. Équipe-les depuis l'inventaire (`Tab`).
 3. **Récolter** : suis le chemin vers l'**est** → forêt. Coupe des arbres (plus rapide avec la hache).
@@ -96,6 +97,7 @@ Assets/_IMAGINE/
 ├── Scripts/
 │   ├── Core/          Health, IDamageable, MessageLog, UIState      ← briques communes
 │   ├── Player/        Movement, Camera, Interactor, Equipment, Respawn
+│   ├── Character/     Création du personnage : races, instinct, apparence, profil, pseudo
 │   ├── Items/         ItemData (ScriptableObject), ItemAmount, WorldItem
 │   ├── Inventory/     Inventory, InventorySlot
 │   ├── Interaction/   IInteractable
@@ -111,6 +113,7 @@ Assets/_IMAGINE/
 │   ├── UI/            GameHUD (interface de prototype)
 │   ├── World/         TestSceneBuilder, GameContent, Visuals, DayNightCycle, ModelFactory
 │   ├── Animation/     HumanoidRig, HumanoidAnimator, LegSwingAnimator   ← modèles simples animés
+│   │                  CharacterActions, AnimatorBridge, ActionType       ← crochets pour les vraies animations
 │   └── Editor/        ImagineEditorMenu (menu IMAGINE)
 ├── ScriptableObjects/ Items/ Recipes/ Buildings/   ← tes futures fiches de données
 ├── Prefabs/           Player/ Monsters/ Buildings/ Items/ Environment/
@@ -130,13 +133,15 @@ Pourquoi un dossier `_IMAGINE` ? Le `_` le place en haut de la liste, et il sép
 | [docs/02_ARCHITECTURE_ET_SCRIPTS.md](docs/02_ARCHITECTURE_ET_SCRIPTS.md) | Comment les scripts fonctionnent ensemble + ajouter un objet, une recette, un monstre, un bâtiment |
 | [docs/03_SUITE_DU_DEVELOPPEMENT.md](docs/03_SUITE_DU_DEVELOPPEMENT.md) | Conseils : graphismes réalistes, sauvegarde, multijoueur, clans, PvP, organisation |
 | [docs/04_MONSTRES_ET_OBJETS_UNIQUES.md](docs/04_MONSTRES_ET_OBJETS_UNIQUES.md) | Monstres légendaires, événements uniques, armes uniques au monde |
+| [docs/05_ANIMATIONS.md](docs/05_ANIMATIONS.md) | Les actions animables, les Triggers de l'Animator et comment brancher des clips Mixamo |
+| [docs/06_PERSONNAGE_ET_RACES.md](docs/06_PERSONNAGE_ET_RACES.md) | Création du personnage : pseudo, les 9 races et leur instinct, apparence |
 
 ## 6. Si quelque chose ne marche pas
 
 | Problème | Solution |
 |---|---|
 | Erreur `InvalidOperationException … Input System package` | `Edit > Project Settings > Player > Other Settings > Active Input Handling` → **Both** (déjà réglé dans ce projet) |
-| Les objets sont **roses** | Vérifie `Edit > Project Settings > Graphics` : le pipeline doit être `PC_RPAsset` (dossier `Assets/Settings`) |
+| Les objets sont **roses** | Vérifie `Edit > Project Settings > Graphics` (et `Quality`) : le pipeline doit être `HDRP_IMAGINE` (dossier `Assets/_IMAGINE/Settings`) |
 | Le menu `IMAGINE` n'apparaît pas | Une erreur de compilation bloque tout : ouvre la **Console** (`Ctrl+Maj+C`) et lis la 1re erreur rouge |
 | La souris ne tourne pas la caméra | Clique dans la vue *Game* (Échap libère la souris) |
 | Le jeu est sombre | C'est peut-être la nuit (voir l'horloge en haut à gauche). Sinon, vérifie qu'il y a une *Directional Light* |

@@ -61,7 +61,20 @@ namespace Imagine
             }
 
             MessageLog.Add($"Fabriqué : {recipe.DisplayName} x{recipe.resultAmount}", MessageLog.Good);
+            CharacterActions.Trigger(this, CraftAnimation(recipe.requiredStation), null, recipe.result);
             return true;
+        }
+
+        /// <summary>Le geste dépend de l'endroit : à la main, à l'établi, à la forge ou au feu de camp.</summary>
+        public static ActionType CraftAnimation(CraftingStationType station)
+        {
+            switch (station)
+            {
+                case CraftingStationType.Workbench: return ActionType.CraftWorkbench;
+                case CraftingStationType.Forge: return ActionType.Smith;
+                case CraftingStationType.Campfire: return ActionType.Cook;
+                default: return ActionType.Craft;
+            }
         }
     }
 }

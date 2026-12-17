@@ -35,7 +35,11 @@ namespace Imagine
             int left = player.Inventory.Add(item, amount, durability);
             int taken = amount - left;
 
-            if (taken > 0) MessageLog.Add($"+{taken} {item.displayName}", MessageLog.Good);
+            if (taken > 0)
+            {
+                MessageLog.Add($"+{taken} {item.displayName}", MessageLog.Good);
+                CharacterActions.Trigger(player, ActionType.Pickup, gameObject, item);
+            }
 
             amount = left;
             if (amount <= 0) Destroy(gameObject);

@@ -77,6 +77,10 @@ Trois idées à retenir :
 | `World/ModelFactory` | Modèles simples (personnage, loup, golem, objets) | les hiérarchies de Transform et les **pivots** (articulations) |
 | `Animation/HumanoidAnimator` | Marche, saut, coup, mort du personnage | l'animation **procédurale** (`Mathf.Sin`, `Quaternion.Euler`, `LateUpdate`) |
 | `Animation/LegSwingAnimator` | Pattes et attaque des monstres | réutiliser une même idée avec des réglages différents |
+| `Character/PlayerRace` | Applique l'instinct de race ; `PlayerRace.Of(x)` le donne aux autres systèmes | un point d'accès unique plutôt que des cas particuliers partout (voir [06_PERSONNAGE_ET_RACES.md](06_PERSONNAGE_ET_RACES.md)) |
+| `Character/CharacterCreator` | Écran de création : pseudo, race, genre et apparence | une interface en étapes, le jeu en pause (`Time.timeScale`) |
+| `Animation/CharacterActions` | Annonce chaque action (ramasser, manger, couper…) | les **événements** pour séparer le jeu de son affichage |
+| `Animation/AnimatorBridge` | Transmet les actions à l'Animator Unity | `Animator.SetTrigger`, paramètres tolérants (voir [05_ANIMATIONS.md](05_ANIMATIONS.md)) |
 
 ---
 

@@ -60,6 +60,10 @@ namespace Imagine
         public bool respawns = true;
         public List<LootEntry> loot = new List<LootEntry>();
 
+        [Header("Animation")]
+        [Tooltip("Durée (s) pendant laquelle le corps reste visible après la mort (animation de chute). 0 = disparaît aussitôt.")]
+        [Min(0)] public float deathAnimationTime = 0f;
+
         /// <summary>Tous les monstres de la scène (utilisé par l'interface pour les barres de vie).</summary>
         public static readonly List<MonsterAI> All = new List<MonsterAI>();
 
@@ -82,13 +86,16 @@ namespace Imagine
 
         // Valeurs effectives, renforcées la nuit.
         private float Night => DayNightCycle.NightFactor;
-        private float Detection => detectionRadius * Mathf.Lerp(1f, nightDetectionMultiplier, Night);
+        // L'instinct du joueur compte aussi : un Elfe ou un Renard est repéré de moins loin.
+        private float Detection => detectionRadius * Mathf.Lerp(1f, nightDetectionMultiplier, Night) *
+                                   (playerRace != null ? playerRace.Instinct.monsterDetection : 1f);
         private float Damage => attackDamage * Mathf.Lerp(1f, nightDamageMultiplier, Night);
         private float ChaseSpeed => chaseSpeed * Mathf.Lerp(1f, nightSpeedMultiplier, Night);
 
         private CharacterController controller;
         private Transform player;
         private Health playerHealth;
+        private PlayerRace playerRace;
         private Vector3 home;
         private Vector3 wanderTarget;
         private float stateTimer;
@@ -119,6 +126,7 @@ namespace Imagine
             {
                 player = playerObject.transform;
                 playerHealth = playerObject.GetComponent<Health>();
+                playerRace = playerObject.GetComponent<PlayerRace>();
             }
             stateTimer = Random.Range(1f, 3f);
         }
@@ -135,7 +143,7 @@ namespace Imagine
             {
                 case State.Idle:
                     Move(Vector3.zero, 0f);
-                    if (distToPlayer < Detection) { CurrentState = State.Chase; break; }
+                    if (distToPlayer < Detection) { SpotPlayer(); break; }
                     stateTimer -= Time.deltaTime;
                     if (stateTimer <= 0f)
                     {
@@ -146,7 +154,7 @@ namespace Imagine
                     break;
 
                 case State.Wander:
-                    if (distToPlayer < Detection) { CurrentState = State.Chase; break; }
+                    if (distToPlayer < Detection) { SpotPlayer(); break; }
                     if (MoveTowards(wanderTarget, moveSpeed))
                     {
                         CurrentState = State.Idle;
@@ -169,6 +177,7 @@ namespace Imagine
                         nextAttackTime = Time.time + attackCooldown;
                         LastAttackTime = Time.time;
                         playerHealth.TakeDamage(Damage, gameObject);
+                        CharacterActions.Trigger(this, ActionType.Attack, player.gameObject);
                         StartCoroutine(Punch(1.12f));
                     }
                     break;
@@ -225,6 +234,13 @@ namespace Imagine
 
         // ---------- Dégâts & mort ----------
 
+        /// <summary>Le monstre repère le joueur : il rugit puis le poursuit.</summary>
+        private void SpotPlayer()
+        {
+            CurrentState = State.Chase;
+            CharacterActions.Trigger(this, ActionType.Roar, player != null ? player.gameObject : null);
+        }
+
         private void OnHurt(float amount, GameObject source)
         {
             if (source != null) LastAttacker = source;
@@ -247,16 +263,18 @@ namespace Imagine
         /// <summary>Mort définitive : le corps disparaît puis l'objet est détruit.</summary>
         private IEnumerator VanishRoutine()
         {
-            SetVisible(false);
+            yield return HideCorpse();
             yield return new WaitForSeconds(1f);
             Destroy(gameObject);
         }
 
         private void DropLoot()
         {
+            // Instinct du vainqueur (Renard : plus de butin).
+            float luck = PlayerRace.Of(LastAttacker).lootChance;
             foreach (var entry in loot)
             {
-                if (entry.item == null || Random.value > entry.chance) continue;
+                if (entry.item == null || Random.value > Mathf.Clamp01(entry.chance * luck)) continue;
                 int amount = Random.Range(entry.min, entry.max + 1);
                 if (amount <= 0) continue;
 
@@ -268,7 +286,7 @@ namespace Imagine
 
         private IEnumerator RespawnRoutine()
         {
-            SetVisible(false);
+            yield return HideCorpse();
             yield return new WaitForSeconds(respawnTime);
 
             transform.position = home;
@@ -276,6 +294,15 @@ namespace Imagine
             SetVisible(true);
             CurrentState = State.Idle;
             stateTimer = 2f;
+            CharacterActions.Trigger(this, ActionType.Spawn);
+        }
+
+        /// <summary>Laisse le temps à l'animation de mort, puis cache le corps.</summary>
+        private IEnumerator HideCorpse()
+        {
+            controller.enabled = false; // le corps ne bloque plus le passage
+            if (deathAnimationTime > 0f) yield return new WaitForSeconds(deathAnimationTime);
+            SetVisible(false);
         }
 
         private void SetVisible(bool visible)

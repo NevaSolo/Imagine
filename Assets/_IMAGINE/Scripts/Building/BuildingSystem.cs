@@ -162,17 +162,30 @@ namespace Imagine
         private bool CanAfford(BuildingData data)
         {
             foreach (var c in data.cost)
-                if (!inventory.Has(c.item, c.amount)) return false;
+                if (!inventory.Has(c.item, CostOf(c))) return false;
             return true;
         }
+
+        /// <summary>Coût affiché dans l'interface (avec l'instinct de race).</summary>
+        public string CostText(BuildingData data)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var c in data.cost)
+                if (c.item != null) parts.Add($"{CostOf(c)} {c.item.displayName}");
+            return string.Join(", ", parts);
+        }
+
+        /// <summary>Quantité réellement demandée (instinct de race : les Humains construisent moins cher).</summary>
+        public int CostOf(ItemAmount c) => Mathf.Max(1, Mathf.RoundToInt(c.amount * PlayerRace.Of(this).buildCost));
 
         private void Place()
         {
             BuildingData data = Selected;
-            foreach (var c in data.cost) inventory.Remove(c.item, c.amount);
+            foreach (var c in data.cost) inventory.Remove(c.item, CostOf(c));
 
-            SpawnPlayerBuilding(data, ghost.transform.position, ghost.transform.rotation);
+            GameObject placed = SpawnPlayerBuilding(data, ghost.transform.position, ghost.transform.rotation);
             MessageLog.Add($"Construit : {data.displayName}", MessageLog.Good);
+            CharacterActions.Trigger(this, ActionType.Build, placed);
         }
 
         /// <summary>

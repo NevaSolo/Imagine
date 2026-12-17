@@ -73,6 +73,20 @@ Objectif : savoir te déplacer dans l'éditeur et comprendre les concepts de bas
 - ☑ Armes uniques (un seul exemplaire au monde), protégées contre la duplication — `WorldState`, `UniqueItemTracker`
 - ☐ **À toi** : d'autres légendes (voir les idées dans [04_MONSTRES_ET_OBJETS_UNIQUES.md](04_MONSTRES_ET_OBJETS_UNIQUES.md))
 
+## Création du personnage (fourni)
+
+- ☑ Écran de création en 3 étapes : pseudo → race → apparence — `CharacterCreator`
+- ☑ 9 races (Humain, Elfe, Nain, Orc, Feral Loup/Renard/Ours/Chat, Drakéide) avec leur **instinct**, sans aucun pouvoir au départ — `RaceData`, `RaceCatalog`, `PlayerRace`
+- ☑ 4 modèles par défaut par race + retouches, profil enregistré à part — `PlayerAppearance`, `PlayerProfile`
+- ☐ **À toi** : le système d'apprentissage (débloquer les apprentissages de prédilection de chaque race)
+- ☐ **À toi** : changer d'apparence chez un PNJ du village
+
+## Bonus — Animations (structure fournie)
+
+- ☑ Chaque action du jeu est annoncée (30 actions : récolte, survie, fabrication, combat, PNJ, monstres) — `CharacterActions`, `ActionType`
+- ☑ Pont vers l'Animator Unity (Triggers + vitesse, au sol, mort, arme en main) — `AnimatorBridge`
+- ☐ **À toi** : importer les clips (Mixamo) et créer l'Animator Controller — voir [05_ANIMATIONS.md](05_ANIMATIONS.md)
+
 ## Phase 5 — Le monde (en continu)
 
 - ☑ Remplacer le sol plat par un **Terrain** Unity : textures Book of the Dead, collines au bord, sentiers peints (rivières : à faire)

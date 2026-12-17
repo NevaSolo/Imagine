@@ -108,6 +108,27 @@ namespace Imagine.EditorTools
             Debug.Log("[IMAGINE] État du monde réinitialisé.");
         }
 
+        [MenuItem("IMAGINE/Sauvegarde/Recréer mon personnage (pseudo, race, apparence)", priority = 23)]
+        public static void RecreateCharacter()
+        {
+            if (!ProfileStore.Exists)
+            {
+                EditorUtility.DisplayDialog("IMAGINE", "Aucun personnage créé : l'écran de création s'affichera au prochain lancement.", "OK");
+                return;
+            }
+
+            // 0 = personnage seulement, 1 = annuler, 2 = personnage + partie
+            int choice = EditorUtility.DisplayDialogComplex("IMAGINE",
+                "Supprimer le personnage ? L'écran de création s'affichera au prochain lancement.\n\n" +
+                "Garder la partie (inventaire, position, constructions) ou repartir de zéro ?\n\n" + ProfileStore.FilePath,
+                "Personnage seulement", "Annuler", "Personnage + partie");
+            if (choice == 1) return;
+
+            ProfileStore.Delete();
+            if (choice == 2 && File.Exists(SaveSystem.SavePath)) SaveSystem.DeleteSave();
+            Debug.Log("[IMAGINE] Personnage supprimé" + (choice == 2 ? " (et partie supprimée)." : "."));
+        }
+
         [MenuItem("IMAGINE/Sauvegarde/Ouvrir le dossier des sauvegardes", priority = 21)]
         public static void OpenSaveFolder()
         {

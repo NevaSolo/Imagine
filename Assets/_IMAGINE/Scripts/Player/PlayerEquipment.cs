@@ -32,7 +32,17 @@ namespace Imagine
         private Health health;
         private SurvivalStats survival;
 
-        public float Damage => MainHand != null && MainHand.damage > 0f ? MainHand.damage : fistDamage;
+        /// <summary>Dégâts d'un coup, avec l'instinct de race (Orc, Ours...).</summary>
+        public float Damage
+        {
+            get
+            {
+                RaceInstinct race = PlayerRace.Of(this);
+                return MainHand != null && MainHand.damage > 0f
+                    ? MainHand.damage * race.meleeDamage
+                    : fistDamage * race.unarmedDamage;
+            }
+        }
         public float Range => MainHand != null && MainHand.attackRange > 0f ? MainHand.attackRange : fistRange;
         public float Cooldown => MainHand != null && MainHand.attackCooldown > 0f ? MainHand.attackCooldown : fistCooldown;
         public ToolType CurrentTool => MainHand != null ? MainHand.toolType : ToolType.None;
@@ -101,15 +111,38 @@ namespace Imagine
                 return;
             }
 
+            float hunger = item.hungerRestore * FoodMultiplier(item);
             if (item.healAmount > 0f && health != null) health.Heal(item.healAmount);
-            if (survival != null) survival.Eat(item.hungerRestore, item.thirstRestore);
+            if (survival != null) survival.Eat(hunger, item.thirstRestore);
             inventory.RemoveFromSlot(index, 1);
 
             var effects = new System.Collections.Generic.List<string>();
             if (item.healAmount > 0f) effects.Add($"+{item.healAmount:0} PV");
-            if (item.hungerRestore > 0f) effects.Add($"+{item.hungerRestore:0} faim");
+            if (hunger > 0f) effects.Add($"+{hunger:0} faim");
             if (item.thirstRestore > 0f) effects.Add($"+{item.thirstRestore:0} soif");
             MessageLog.Add($"{item.displayName} : {string.Join(", ", effects)}", MessageLog.Good);
+
+            CharacterActions.Trigger(this, ConsumeAnimation(item), null, item);
+        }
+
+        /// <summary>Instinct de race : les Ferals tirent plus de la viande et moins des baies.</summary>
+        private float FoodMultiplier(ItemData item)
+        {
+            RaceInstinct race = PlayerRace.Of(this);
+            switch (ModelFactory.ResolveShape(item))
+            {
+                case ItemShape.Meat: return race.meatFood;
+                case ItemShape.Berries: return race.plantFood;
+                default: return 1f;
+            }
+        }
+
+        /// <summary>Boire (soif dominante), se soigner (soin seul) ou manger.</summary>
+        public static ActionType ConsumeAnimation(ItemData item)
+        {
+            if (item.thirstRestore > 0f && item.thirstRestore >= item.hungerRestore) return ActionType.Drink;
+            if (item.healAmount > 0f && item.hungerRestore <= 0f) return ActionType.Heal;
+            return ActionType.Eat;
         }
 
         private void ToggleEquip(int index, ItemData item)
@@ -120,6 +153,7 @@ namespace Imagine
                 ArmorIndex = unequip ? -1 : index;
                 Armor = unequip ? null : item;
                 MessageLog.Add(unequip ? "Armure retirée" : $"Armure équipée : {item.displayName}");
+                CharacterActions.Trigger(this, unequip ? ActionType.UnequipArmor : ActionType.EquipArmor, null, item);
             }
             else
             {
@@ -127,6 +161,7 @@ namespace Imagine
                 MainHandIndex = unequip ? -1 : index;
                 MainHand = unequip ? null : item;
                 MessageLog.Add(unequip ? "Mains nues" : $"En main : {item.displayName}");
+                CharacterActions.Trigger(this, unequip ? ActionType.Unequip : ActionType.Equip, null, item);
             }
             ApplyStats();
         }
@@ -169,17 +204,27 @@ namespace Imagine
             if (changed) ApplyStats();
         }
 
+        /// <summary>Recalcule l'armure (objet porté + armure naturelle de la race).</summary>
+        public void RefreshStats() => ApplyStats();
+
         private void ApplyStats()
         {
             if (health == null) health = GetComponent<Health>();
-            if (health != null) health.armor = Armor != null ? Armor.armor : 0f;
+            float itemArmor = Armor != null ? Armor.armor : 0f;
+            if (health != null) health.armor = Mathf.Min(0.9f, itemArmor + PlayerRace.Of(this).naturalArmor);
             OnChanged?.Invoke();
         }
 
         // ------------------------------------------------------------------ Durabilité
 
         /// <summary>Appelé par PlayerCombat quand un coup touche quelque chose.</summary>
-        public void WearMainHand(int amount = 1) => Wear(MainHandIndex, amount);
+        public void WearMainHand(int amount = 1)
+        {
+            // Instinct (Humain) : les outils s'usent moins vite → certains coups n'usent pas l'objet.
+            float wear = PlayerRace.Of(this).toolWear;
+            if (wear < 1f && UnityEngine.Random.value > wear) return;
+            Wear(MainHandIndex, amount);
+        }
 
         private void OnDamaged(float amount, GameObject source) => Wear(ArmorIndex, 1);
 

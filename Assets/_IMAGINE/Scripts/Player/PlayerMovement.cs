@@ -29,6 +29,10 @@ namespace Imagine
         private Health health;
         private SurvivalStats survival;
         private Vector3 velocity; // uniquement la vitesse verticale (saut / chute)
+        private float airTime;    // temps passé en l'air (pour l'animation de réception)
+
+        [Tooltip("Temps minimum en l'air pour jouer l'animation de réception (évite les faux 'Land' sur les bosses).")]
+        public float minAirTimeForLand = 0.3f;
 
         public bool IsGrounded => controller.isGrounded;
         public float CurrentSpeed { get; private set; }
@@ -92,12 +96,24 @@ namespace Imagine
 
             // 4) Gravité et saut.
             if (controller.isGrounded && velocity.y < 0f) velocity.y = -2f; // reste "collé" au sol
-            if (jump && controller.isGrounded) velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            if (jump && controller.isGrounded)
+            {
+                velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                CharacterActions.Trigger(this, ActionType.Jump);
+            }
             velocity.y += gravity * Time.deltaTime;
 
             // 5) Application du mouvement.
             controller.Move((move * speed + velocity) * Time.deltaTime);
             CurrentSpeed = move.magnitude * speed;
+
+            // 6) Réception au sol après un saut ou une chute.
+            if (controller.isGrounded)
+            {
+                if (airTime >= minAirTimeForLand) CharacterActions.Trigger(this, ActionType.Land);
+                airTime = 0f;
+            }
+            else airTime += Time.deltaTime;
         }
 
         /// <summary>Téléporte le joueur (le CharacterController doit être coupé pendant l'opération).</summary>
@@ -106,6 +122,7 @@ namespace Imagine
             controller.enabled = false;
             transform.position = position;
             velocity = Vector3.zero;
+            airTime = 0f;
             controller.enabled = true;
         }
     }
