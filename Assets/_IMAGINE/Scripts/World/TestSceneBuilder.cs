@@ -21,6 +21,8 @@ namespace Imagine
     {
         public int seed = 12345;
         public bool buildOnAwake = true;
+        [Tooltip("Afficher le menu principal au lancement (décoché : on arrive directement en jeu, pratique pour tester).")]
+        public bool showMainMenu = true;
 
         public GameContent Content { get; private set; }
 
@@ -2776,7 +2778,8 @@ namespace Imagine
             {
                 RaceData race = RaceCatalog.Default;
                 appearance.Rebuild(race.presets[0].ToLook(race));
-                new GameObject("Création du personnage").AddComponent<CharacterCreator>();
+                // Avec le menu principal, c'est « Jouer » qui ouvre la création ; sinon, elle s'ouvre tout de suite.
+                if (!showMainMenu) new GameObject("Création du personnage").AddComponent<CharacterCreator>();
             }
 
             // Caméra
@@ -3388,6 +3391,9 @@ namespace Imagine
         {
             var hud = new GameObject("Interface (HUD)").AddComponent<GameHUD>();
             hud.currency = Content.Gold;
+
+            // L'interface « Or et cuir » (UI Toolkit) : menu principal, pause, options. Voir docs/09_INTERFACE.md.
+            UI.ImagineUI.Create(showMainMenu);
         }
     }
 }

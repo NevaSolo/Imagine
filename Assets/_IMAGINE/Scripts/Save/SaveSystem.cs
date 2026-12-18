@@ -52,6 +52,7 @@ namespace Imagine
             if (player == null) return;
 
             if (CharacterCreator.IsOpen) return; // pas de sauvegarde ni de chargement pendant la création du personnage
+            if (UI.ImagineUI.BlocksGame) return;  // ni dans les menus (menu principal, pause, options)
 
             if (Input.GetKeyDown(saveKey)) Save(true);
             if (Input.GetKeyDown(loadKey)) Load();

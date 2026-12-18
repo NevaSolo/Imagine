@@ -25,9 +25,14 @@ namespace Imagine
         [Tooltip("Au-dessus de cette vitesse (m/s), il court.")]
         public float runThreshold = 2.5f;
 
+        /// <summary>Durée du clip de mort (0 = pas de clip). Lue par WorldModelLibrary pour garder le corps visible.</summary>
+        public float DeathLength => anim != null && death != null ? anim[death].length : 0f;
+
         public void Setup(Animation animation)
         {
+            if (animation == null) return;
             anim = animation;
+            idle = walk = run = attack = death = null;
             anim.playAutomatically = false;
             anim.cullingType = AnimationCullingType.AlwaysAnimate;
             foreach (AnimationState state in anim)
@@ -49,6 +54,9 @@ namespace Imagine
 
         private void Start()
         {
+            // Copie d'un modèle caché (Grondefer, la Reine, ses petites) : Instantiate ne copie pas les champs privés,
+            // les clips sont donc à retrouver.
+            if (anim == null) Setup(GetComponentInChildren<Animation>());
             ai = GetComponentInParent<MonsterAI>();
             health = GetComponentInParent<Health>();
             mover = ai != null ? ai.transform : (health != null ? health.transform : transform.root);

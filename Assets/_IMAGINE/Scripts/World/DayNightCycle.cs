@@ -149,7 +149,8 @@ namespace Imagine
             // Exposition « physique » : on règle l'œil de la caméra sur la lumière reçue.
             if (exposure != null)
                 exposure.fixedExposure.value = Mathf.Max(minExposure, Mathf.Log(sunLux + moonNow + 1f, 2f) + exposureBias)
-                                               - NightVision * nightFactor * nightVisionBoost;
+                                               - NightVision * nightFactor * nightVisionBoost
+                                               - GameSettings.BrightnessEV; // Options > Graphismes > Luminosité
         }
     }
 }

@@ -132,7 +132,14 @@ namespace Imagine
             }
 
             var anim = model.GetComponentInChildren<Animation>();
-            if (anim != null) holder.gameObject.AddComponent<CreatureClipAnimator>().Setup(anim);
+            if (anim != null)
+            {
+                var clips = holder.gameObject.AddComponent<CreatureClipAnimator>();
+                clips.Setup(anim);
+                // Le corps reste visible le temps de l'animation de mort (sinon MonsterAI le cache aussitôt).
+                var ai = root.GetComponentInParent<MonsterAI>();
+                if (ai != null && clips.DeathLength > 0f) ai.deathAnimationTime = Mathf.Max(ai.deathAnimationTime, clips.DeathLength + 0.3f);
+            }
             return holder;
         }
 

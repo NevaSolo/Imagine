@@ -19,6 +19,8 @@ namespace Imagine
 
         [Header("Rotation")]
         public float sensitivity = 3f;
+        [Tooltip("Inverser l'axe vertical de la souris (réglé dans Options > Gameplay).")]
+        public bool invertY;
         public float minPitch = -30f;
         public float maxPitch = 70f;
 
@@ -40,7 +42,7 @@ namespace Imagine
             if (!UIState.MenuOpen)
             {
                 yaw += Input.GetAxis("Mouse X") * sensitivity;
-                pitch -= Input.GetAxis("Mouse Y") * sensitivity;
+                pitch -= Input.GetAxis("Mouse Y") * sensitivity * (invertY ? -1f : 1f);
                 pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
                 distance = Mathf.Clamp(distance - Input.GetAxis("Mouse ScrollWheel") * 5f, minDistance, maxDistance);
             }

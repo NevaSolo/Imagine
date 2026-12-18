@@ -139,6 +139,7 @@ Pourquoi un dossier `_IMAGINE` ? Le `_` le place en haut de la liste, et il sép
 | [docs/06_PERSONNAGE_ET_RACES.md](docs/06_PERSONNAGE_ET_RACES.md) | Création du personnage : pseudo, les 9 races et leur instinct, apparence |
 | [docs/07_PNJ_ET_MARCHAND.md](docs/07_PNJ_ET_MARCHAND.md) | Les PNJ qui vivent seuls : les marchands Elva et Borin, la forgeronne Tora, l'aubergiste Gaspard, l'herboriste Ysolde, le chasseur Rurik, l'Ancien Aldric (Livre du village, cloche, clans, duels, fête), les villageois Hugo, Brann, Maëlle, Pip et Lune, les animaux du village, leur journée, leur stock, leurs commandes, leurs voyages, les dangers, leurs réactions ; ajouter un PNJ |
 | [docs/08_MODELES_ET_ANIMATIONS.md](docs/08_MODELES_ET_ANIMATIONS.md) | La liste de travail pour les vrais modèles 3D et animations : chaque PNJ, animal et monstre (taille, carrure, apparence, vie), les accessoires, les clips Mixamo à chercher par priorité, les conseils d'import |
+| [docs/09_INTERFACE.md](docs/09_INTERFACE.md) | L'interface « Or et cuir » (UI Toolkit) : la charte v2, le menu principal, la pause, les options, comment créer un écran, ce qu'il reste à faire et les images à fournir |
 
 ## 6. Si quelque chose ne marche pas
 

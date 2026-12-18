@@ -72,7 +72,9 @@ Trois idées à retenir :
 | `Village/GoblinCamp` | Le camp des gobelins et son coffre de butin volé | réutiliser un coffre ordinaire (`StorageChest`) |
 | `NPC/MonsterLines` | Les phrases des villageois au sujet des monstres | |
 | `Building/BuildingSystem` | Construction | `Raycast`, `CheckBox`, `Instantiate` |
-| `UI/GameHUD` | Interface | `OnGUI` (prototype) |
+| `UI/GameHUD` | Interface en jeu (HUD, inventaire, panneaux des PNJ) | `OnGUI` (prototype, remplacé écran par écran) |
+| `UI/Toolkit/ImagineUI` + `ImagineTheme` + `ImagineElements` | L'interface « Or et cuir » (UI Toolkit) : menu principal, pause, options | une **pile d'écrans** ; une charte **en code** (aucun asset) ; voir [09_INTERFACE.md](09_INTERFACE.md) |
+| `Core/GameSettings` | Les réglages du joueur (graphismes, son, souris) | `PlayerPrefs`, appliqués au lancement (`RuntimeInitializeOnLoadMethod`) |
 | `World/TestSceneBuilder` | Génère la scène | comment assembler tous les composants |
 | `Survival/SurvivalStats` | Faim, soif, endurance | des valeurs qui évoluent avec `Time.deltaTime` |
 | `World/DayNightCycle` | Jour/nuit | Soleil en lux, lune, exposition HDRP, valeur partagée (`static`) |
@@ -86,7 +88,7 @@ Trois idées à retenir :
 | `Animation/HumanoidAnimator` | Marche, saut, coup, mort du personnage | l'animation **procédurale** (`Mathf.Sin`, `Quaternion.Euler`, `LateUpdate`) |
 | `Animation/LegSwingAnimator` | Pattes et attaque des monstres | réutiliser une même idée avec des réglages différents |
 | `Character/PlayerRace` | Applique l'instinct de race ; `PlayerRace.Of(x)` le donne aux autres systèmes | un point d'accès unique plutôt que des cas particuliers partout (voir [06_PERSONNAGE_ET_RACES.md](06_PERSONNAGE_ET_RACES.md)) |
-| `Character/CharacterCreator` | Écran de création : pseudo, race, genre et apparence | une interface en étapes, le jeu en pause (`Time.timeScale`) |
+| `Character/CharacterCreator` | Création du personnage : l'état des étapes (pseudo, race, apparence), le personnage 3D et sa caméra ; l'écran est `UI/Toolkit/Screens/CharacterCreationScreen` | séparer la **logique** (le contrôleur) de l'**affichage** (l'écran UI Toolkit, qui écoute ses événements) — voir [09_INTERFACE.md](09_INTERFACE.md) |
 | `NPC/NPCAgent` | Socle des PNJ : besoins, cerveau (activités notées), marche, confiance, maison | l'**IA utilitaire** (notes + coroutines) et l'héritage (`virtual` / `override`) — voir [07_PNJ_ET_MARCHAND.md](07_PNJ_ET_MARCHAND.md) |
 | `NPC/VillagerBrain` | La vie commune des villageois qui ont un métier : journée, voyages, danger, saluts, prix | une classe **abstraite** avec des « crochets » (`virtual`) que chaque métier remplit |
 | `NPC/Activities/VillagerActivities` | Les activités communes : dormir, manger, boire, fuir, défendre, se soigner, voyager, soirée | les classes imbriquées `protected` (une classe par activité) |

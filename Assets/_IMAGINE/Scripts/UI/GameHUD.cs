@@ -107,6 +107,15 @@ namespace Imagine
 
         public void Open(Panel panel)
         {
+            // L'inventaire et l'artisanat ont leurs nouveaux écrans « Or et cuir » (UI Toolkit, voir docs/09_INTERFACE.md).
+            if ((panel == Panel.Inventory || panel == Panel.Crafting) && UI.ImagineUI.Instance != null)
+            {
+                if (Current != Panel.None) Open(Panel.None);
+                if (panel == Panel.Inventory) UI.ImagineUI.Instance.OpenInventory();
+                else UI.ImagineUI.Instance.OpenCrafting();
+                return;
+            }
+
             // On quitte l'écran du coffre : il se referme (animation du couvercle plus tard).
             if (Current == Panel.Chest && panel != Panel.Chest && chest != null) chest.NotifyClosed();
 
@@ -187,6 +196,7 @@ namespace Imagine
             pendingActions.Clear();
 
             if (CharacterCreator.IsOpen) return; // l'écran de création a la main
+            if (UI.ImagineUI.BlocksGame) return;  // un menu (principal, pause, options) a la main
 
             // On écrit dans un champ de texte (nom de clan...) : les touches ne servent pas de raccourcis.
             bool typing = Current == Panel.Elder && GUIUtility.keyboardControl != 0;
@@ -263,7 +273,7 @@ namespace Imagine
 
         private void OnGUI()
         {
-            if (player == null || CharacterCreator.IsOpen) return;
+            if (player == null || CharacterCreator.IsOpen || UI.ImagineUI.BlocksGame) return; // les menus cachent le HUD
             EnsureStyles();
 
             scale = Screen.height / referenceHeight;

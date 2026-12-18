@@ -10,6 +10,14 @@ namespace Imagine
     /// </summary>
     public static class HdrpLighting
     {
+        private static MotionBlur motionBlur;
+
+        /// <summary>Active ou coupe le flou de mouvement (Options > Graphismes).</summary>
+        public static void SetMotionBlur(bool on)
+        {
+            if (motionBlur != null) motionBlur.intensity.value = on ? 0.35f : 0f;
+        }
+
         /// <summary>Crée (ou complète) une lumière HDRP et règle son intensité dans l'unité donnée.</summary>
         public static Light Setup(Light light, LightType type, LightUnit unit, float intensity)
         {
@@ -55,9 +63,9 @@ namespace Imagine
             exposure.mode.value = ExposureMode.Fixed;
             exposure.fixedExposure.value = 14f;
 
-            // Pas de flou de mouvement : il brouille le personnage quand la caméra tourne autour de lui.
-            var motionBlur = profile.Add<MotionBlur>(true);
-            motionBlur.intensity.value = 0f;
+            // Flou de mouvement : coupé par défaut (il brouille le personnage quand la caméra tourne autour de lui).
+            motionBlur = profile.Add<MotionBlur>(true);
+            motionBlur.intensity.value = GameSettings.MotionBlur ? 0.35f : 0f;
 
             fog = profile.Add<Fog>(true);
             fog.enabled.value = true;
