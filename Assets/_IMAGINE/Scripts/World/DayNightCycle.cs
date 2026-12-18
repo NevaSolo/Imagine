@@ -26,6 +26,8 @@ namespace Imagine
         public float moonLux = 6f;
         [Tooltip("Exposition minimale (EV100) : plus bas = nuits plus lisibles, plus haut = nuits plus noires.")]
         public float minExposure = 1.5f;
+        [Tooltip("Lueur du ciel au crépuscule, en lux : sert à régler l'exposition quand le soleil est à l'horizon.")]
+        public float twilightLux = 40f;
         [Tooltip("Décalage d'exposition : négatif = image plus claire.")]
         public float exposureBias = -2.8f;
         [Tooltip("Éclaircissement maximal de la nuit (en EV) pour une vision nocturne parfaite (instinct Feral).")]
@@ -147,8 +149,12 @@ namespace Imagine
             }
 
             // Exposition « physique » : on règle l'œil de la caméra sur la lumière reçue.
+            // Près de l'horizon, le ciel absorbe presque tout le soleil : on règle l'œil sur la lumière qui arrive
+            // vraiment (sinon l'image devient noire au coucher et au lever), plus la lueur du crépuscule.
+            float low = Mathf.Clamp01(elevation * 2f);
+            float receivedLux = sunLux * low * low + twilightLux * daylight;
             if (exposure != null)
-                exposure.fixedExposure.value = Mathf.Max(minExposure, Mathf.Log(sunLux + moonNow + 1f, 2f) + exposureBias)
+                exposure.fixedExposure.value = Mathf.Max(minExposure, Mathf.Log(receivedLux + moonNow + 1f, 2f) + exposureBias)
                                                - NightVision * nightFactor * nightVisionBoost
                                                - GameSettings.BrightnessEV; // Options > Graphismes > Luminosité
         }

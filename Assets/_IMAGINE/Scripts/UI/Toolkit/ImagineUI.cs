@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Cursor = UnityEngine.Cursor; // UnityEngine.UIElements a aussi un « Cursor »
 
 namespace Imagine.UI
 {

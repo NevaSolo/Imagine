@@ -332,6 +332,9 @@ namespace Imagine.UI
                 label.style.letterSpacing = 1.5f;
                 // Texte gravé dans l'or : un reflet clair juste en dessous.
                 label.style.textShadow = new TextShadow { offset = new Vector2(0f, 1.2f), blurRadius = 0f, color = new Color(1f, 0.97f, 0.8f, 0.55f) };
+                // Cormorant est fine : un contour de la même couleur épaissit les lettres pour qu'elles se lisent sur l'or.
+                label.style.unityTextOutlineWidth = 0.18f;
+                label.style.unityTextOutlineColor = ImagineTheme.OnBlason;
             }
             else ImagineTheme.TextShadow(label, 2f, 0.8f);
             Add(label);
