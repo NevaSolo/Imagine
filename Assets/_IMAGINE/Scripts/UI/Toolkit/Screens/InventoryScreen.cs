@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -33,6 +33,7 @@ namespace Imagine.UI
         private ItemSlotView handSlot, armorSlot;
         private Label goldLabel, capacityLabel, statsLabel, status;
         private VisualElement capacityFill;
+        private HudView.Gauge capacityGauge;
         // La fiche
         private ItemIcon detailIcon;
         private Label detailName, detailCategory, detailDescription, detailStats, detailLore;
@@ -70,11 +71,18 @@ namespace Imagine.UI
             header.style.justifyContent = Justify.Center;
             panel.Content.Add(header);
             header.Add(new TitleBanner("Inventaire", 28f));
+            // L'or : la pièce de la maquette devant le montant.
+            var gold = new VisualElement();
+            gold.style.position = Position.Absolute;
+            gold.style.right = 6f;
+            gold.style.top = 8f;
+            gold.style.flexDirection = FlexDirection.Row;
+            gold.style.alignItems = Align.Center;
+            header.Add(gold);
+            var coin = UISkin.Icon("icon_coin", 30f);
+            if (coin != null) { coin.style.marginRight = 8f; gold.Add(coin); }
             goldLabel = ImagineTheme.TextLabel("", 26f, ImagineTheme.Or, ImagineTheme.TextBoldFont);
-            goldLabel.style.position = Position.Absolute;
-            goldLabel.style.right = 6f;
-            goldLabel.style.top = 8f;
-            header.Add(goldLabel);
+            gold.Add(goldLabel);
 
             var body = new VisualElement();
             body.style.flexDirection = FlexDirection.Row;
@@ -168,6 +176,8 @@ namespace Imagine.UI
             grid.style.flexDirection = FlexDirection.Row;
             grid.style.flexWrap = Wrap.Wrap;
             grid.style.alignContent = Align.FlexStart;
+            // Les cases posées dans l'encadré en creux du skin (la grille sombre de la maquette).
+            if (UISkin.ApplyBox(grid, "inset")) { grid.style.paddingTop = 14f; grid.style.paddingBottom = 6f; grid.style.paddingLeft = 14f; grid.style.paddingRight = 6f; }
             column.Add(grid);
             int count = inventory != null ? inventory.Slots.Count : 24;
             for (int i = 0; i < count; i++)
@@ -187,19 +197,28 @@ namespace Imagine.UI
             capacity.style.alignItems = Align.Center;
             capacity.style.marginTop = ImagineTheme.Espace2;
             column.Add(capacity);
-            var bar = new VisualElement();
-            bar.style.width = 300f;
-            bar.style.height = 8f;
-            bar.style.backgroundColor = ImagineTheme.Trait;
-            ImagineTheme.Radius(bar, 4f);
-            capacityFill = new VisualElement();
-            capacityFill.style.height = 8f;
-            ImagineTheme.Background(capacityFill, ImagineTheme.Gold);
-            ImagineTheme.Radius(capacityFill, 4f);
-            bar.Add(capacityFill);
-            capacity.Add(bar);
+            if (UISkin.Has("gauge"))
+            {
+                // La jauge du HUD (cadre à pointe dorée, reflet) en or.
+                capacityGauge = new HudView.Gauge(300f, 12f, new Color(0.85f, 0.62f, 0.25f));
+                capacity.Add(capacityGauge);
+            }
+            else
+            {
+                var bar = new VisualElement();
+                bar.style.width = 300f;
+                bar.style.height = 8f;
+                bar.style.backgroundColor = ImagineTheme.Trait;
+                ImagineTheme.Radius(bar, 4f);
+                capacityFill = new VisualElement();
+                capacityFill.style.height = 8f;
+                ImagineTheme.Background(capacityFill, ImagineTheme.Gold);
+                ImagineTheme.Radius(capacityFill, 4f);
+                bar.Add(capacityFill);
+                capacity.Add(bar);
+            }
             capacityLabel = ImagineTheme.TextLabel("", 17f, ImagineTheme.EncreDouce);
-            capacityLabel.style.marginLeft = ImagineTheme.Espace3;
+            capacityLabel.style.marginLeft = capacityGauge != null ? 26f : ImagineTheme.Espace3; // la pointe dorée de la jauge dépasse
             capacity.Add(capacityLabel);
 
             status = ImagineTheme.TextLabel("", 16f, ImagineTheme.VieOk);
@@ -226,7 +245,8 @@ namespace Imagine.UI
             iconFrame.style.alignItems = Align.Center;
             iconFrame.style.justifyContent = Justify.Center;
             iconFrame.style.marginBottom = ImagineTheme.Espace3;
-            ImagineTheme.Background(iconFrame, ImagineTheme.Vignette);
+            // Le cadre de l'objet : une grande case du skin (l'épée de la maquette est dans un cadre sombre), sinon le halo.
+            if (!UISkin.ApplyBox(iconFrame, "slot")) ImagineTheme.Background(iconFrame, ImagineTheme.Vignette);
             detailIcon = new ItemIcon(150f);
             iconFrame.Add(detailIcon);
             detailBox.Add(iconFrame);
@@ -311,7 +331,8 @@ namespace Imagine.UI
 
             goldLabel.text = currency != null ? $"{inventory.Count(currency)} or" : "";
             capacityLabel.text = $"{used} / {all.Count} cases";
-            capacityFill.style.width = Length.Percent(all.Count > 0 ? used * 100f / all.Count : 0f);
+            if (capacityGauge != null) capacityGauge.Set(used, all.Count);
+            else capacityFill.style.width = Length.Percent(all.Count > 0 ? used * 100f / all.Count : 0f);
 
             statsLabel.text = StatsText();
             if (selectedIndex >= 0 && (selectedIndex >= all.Count || all[selectedIndex].IsEmpty)) selectedIndex = -1;

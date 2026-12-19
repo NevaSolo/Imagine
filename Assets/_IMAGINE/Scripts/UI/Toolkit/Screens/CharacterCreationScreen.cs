@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -260,7 +260,8 @@ namespace Imagine.UI
                 row.style.marginBottom = ImagineTheme.Espace3;
                 var gem = new VisualElement { pickingMode = PickingMode.Ignore };
                 gem.style.width = 22f; gem.style.height = 22f; gem.style.marginTop = 6f; gem.style.marginRight = 14f;
-                gem.generateVisualContent += mgc => { Ornament.Diamond(mgc.painter2D, new Vector2(11f, 11f), 9f, ImagineTheme.OrProfond); Ornament.Diamond(mgc.painter2D, new Vector2(11f, 11f), 6f, ImagineTheme.Or); };
+                if (!UISkin.ApplyImage(gem, "separator_gem"))
+                    gem.generateVisualContent += mgc => { Ornament.Diamond(mgc.painter2D, new Vector2(11f, 11f), 9f, ImagineTheme.OrProfond); Ornament.Diamond(mgc.painter2D, new Vector2(11f, 11f), 6f, ImagineTheme.Or); };
                 row.Add(gem);
                 var texts = new VisualElement();
                 texts.style.flexShrink = 1;
@@ -286,6 +287,9 @@ namespace Imagine.UI
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.style.flexGrow = 1;
+            scroll.style.flexShrink = 1;
+            scroll.style.flexBasis = 0f;
+            scroll.style.minHeight = 0f;
             r.Add(scroll);
             var s = scroll.contentContainer;
             s.Add(ImagineTheme.TextLabel(race.FullName, 40f, ImagineTheme.OrPale, ImagineTheme.TitleFont));
@@ -322,6 +326,9 @@ namespace Imagine.UI
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
             scroll.style.flexGrow = 1;
+            scroll.style.flexShrink = 1;
+            scroll.style.flexBasis = 0f;
+            scroll.style.minHeight = 0f;
             r.Add(scroll);
             var s = scroll.contentContainer;
             ImagineButton undo = null;
@@ -369,10 +376,15 @@ namespace Imagine.UI
             undo.SetAvailable(creator.Customized);
             s.Add(undo);
 
-            // L'instinct de la race, en rappel (maquette : « Instinct »).
-            s.Add(Section($"Instinct : {race.instinctName}", ImagineTheme.Espace3));
+            // L'instinct de la race, en rappel, dans un encadré (maquette : « Humain / Instinct : Bâtisseur »).
+            var instinct = new VisualElement();
+            instinct.style.marginTop = ImagineTheme.Espace3;
+            if (UISkin.ApplyBox(instinct, "inset")) ImagineTheme.Padding(instinct, 14f, 18f);
+            s.Add(instinct);
+            instinct.Add(ImagineTheme.TextLabel(race.FullName, 24f, ImagineTheme.OrPale, ImagineTheme.TitleFont));
+            instinct.Add(Section($"Instinct : {race.instinctName}"));
             foreach (var effect in race.instinct.Describe())
-                s.Add(Bullet(effect.text, effect.good ? ImagineTheme.VieOk : ImagineTheme.Alerte, effect.good ? "+" : "−"));
+                instinct.Add(Bullet(effect.text, effect.good ? ImagineTheme.VieOk : ImagineTheme.Alerte, effect.good ? "+" : "−"));
 
             // Dans une zone qui défile, rien ne doit s'écraser : les lignes gardent leur hauteur.
             foreach (var child in s.Children()) child.style.flexShrink = 0;
@@ -482,20 +494,39 @@ namespace Imagine.UI
                 var band = new VisualElement { pickingMode = PickingMode.Ignore };
                 band.style.backgroundColor = new Color(0f, 0f, 0f, 0.62f);
                 band.style.paddingTop = 2f; band.style.paddingBottom = 4f;
+                // Le cadre du skin recouvre le bord : le bandeau du nom reste à l'intérieur.
+                if (UISkin.Has("portrait_frame")) { band.style.marginLeft = 6f; band.style.marginRight = 6f; band.style.marginBottom = 9f; }
                 Add(band);
                 string name = race.family == "Feral" ? race.displayName : race.displayName;
                 var label = ImagineTheme.TextLabel(name, 22f, selected ? ImagineTheme.Or : ImagineTheme.Encre, ImagineTheme.TitleFont);
                 label.style.unityTextAlign = TextAnchor.MiddleCenter;
                 band.Add(label);
 
+                // Le cadre de la maquette (bronze, or si choisie), posé sur le portrait ; sinon le cadre dessiné.
+                frame = new VisualElement { pickingMode = PickingMode.Ignore };
+                ImagineTheme.Fill(frame);
+                skinned = UISkin.Apply(frame, "portrait_frame");
+                if (skinned) Add(frame);
+                RefreshFrame();
+
                 this.AddManipulator(new Clickable(() => Picked?.Invoke()));
                 RegisterCallback<NavigationSubmitEvent>(_ => Picked?.Invoke());
-                RegisterCallback<PointerEnterEvent>(_ => { hover = true; MarkDirtyRepaint(); });
-                RegisterCallback<PointerLeaveEvent>(_ => { hover = false; MarkDirtyRepaint(); });
-                RegisterCallback<FocusInEvent>(_ => { focused = true; MarkDirtyRepaint(); });
-                RegisterCallback<FocusOutEvent>(_ => { focused = false; MarkDirtyRepaint(); });
+                RegisterCallback<PointerEnterEvent>(_ => { hover = true; RefreshFrame(); });
+                RegisterCallback<PointerLeaveEvent>(_ => { hover = false; RefreshFrame(); });
+                RegisterCallback<FocusInEvent>(_ => { focused = true; RefreshFrame(); });
+                RegisterCallback<FocusOutEvent>(_ => { focused = false; RefreshFrame(); });
                 generateVisualContent += Draw;
                 Ornament.RepaintOnResize(this);
+            }
+
+            private readonly VisualElement frame;
+            private readonly bool skinned;
+
+            private void RefreshFrame()
+            {
+                if (skinned)
+                    UISkin.Apply(frame, selected ? "portrait_frame_selected" : hover || focused ? "portrait_frame_hover" : "portrait_frame", "portrait_frame");
+                MarkDirtyRepaint();
             }
 
             private void Draw(MeshGenerationContext mgc)
@@ -503,6 +534,12 @@ namespace Imagine.UI
                 float w = resolvedStyle.width, h = resolvedStyle.height;
                 if (float.IsNaN(w) || w < 10f) return;
                 var p = mgc.painter2D;
+                if (skinned)
+                {
+                    // Le skin dessine le cadre : il reste le liseré du focus (clavier, manette).
+                    if (focused && !selected) Ornament.Rect(p, new Rect(7f, 7f, w - 14f, h - 14f), ImagineTheme.WithAlpha(ImagineTheme.Or, 0.7f), 1.2f);
+                    return;
+                }
                 Ornament.Rect(p, new Rect(1.5f, 1.5f, w - 3f, h - 3f), ImagineTheme.OrProfond, 4f);
                 Color border = selected ? ImagineTheme.Or : ImagineTheme.WithAlpha(ImagineTheme.OrAncien, hover || focused ? 1f : 0.7f);
                 Ornament.Rect(p, new Rect(1.5f, 1.5f, w - 3f, h - 3f), border, selected ? 2.5f : 1.5f);
@@ -760,6 +797,7 @@ namespace Imagine.UI
             private readonly int maxLength;
             private string value;
             private bool focused, caretOn;
+            private readonly bool skinned;
 
             public NameField(string initial, int maxLength)
             {
@@ -770,7 +808,8 @@ namespace Imagine.UI
                 style.height = 66f;
                 style.justifyContent = Justify.Center;
                 ImagineTheme.Padding(this, 0f, 20f);
-                style.backgroundColor = new Color(0.05f, 0.04f, 0.03f, 0.95f);
+                skinned = UISkin.ApplyBox(this, "inset");
+                if (!skinned) style.backgroundColor = new Color(0.05f, 0.04f, 0.03f, 0.95f);
                 text = ImagineTheme.TextLabel("", 30f, ImagineTheme.OrPale, ImagineTheme.TitleFont);
                 text.style.whiteSpace = WhiteSpace.NoWrap;
                 Add(text);
@@ -829,6 +868,11 @@ namespace Imagine.UI
                 float w = resolvedStyle.width, h = resolvedStyle.height;
                 if (float.IsNaN(w) || w < 10f) return;
                 var p = mgc.painter2D;
+                if (skinned)
+                {
+                    if (focused) Ornament.Rect(p, new Rect(6f, 6f, w - 12f, h - 12f), ImagineTheme.WithAlpha(ImagineTheme.Or, 0.8f), 1.5f);
+                    return;
+                }
                 Ornament.InnerShadow(p, new Rect(1f, 1f, w - 2f, h - 2f), 8, 0.6f);
                 Ornament.Bevel(p, new Rect(1f, 1f, w - 2f, h - 2f), new Color(0f, 0f, 0f, 0.8f), ImagineTheme.WithAlpha(ImagineTheme.OrPale, 0.25f), 1f);
                 Ornament.Rect(p, new Rect(2.5f, 2.5f, w - 5f, h - 5f), focused ? ImagineTheme.Or : ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.7f), focused ? 2f : 1.2f);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -55,7 +55,12 @@ namespace Imagine
             if (UI.ImagineUI.BlocksGame) return;  // ni dans les menus (menu principal, pause, options)
 
             if (Input.GetKeyDown(saveKey)) Save(true);
-            if (Input.GetKeyDown(loadKey)) Load();
+            if (Input.GetKeyDown(loadKey))
+            {
+                // Avec l'interface Toolkit : l'écran de chargement (logo, jauge, astuce) ; sinon, tout de suite.
+                if (UI.ImagineUI.Instance != null) UI.ImagineUI.Instance.Push(new UI.LoadingScreen(() => Load()));
+                else Load();
+            }
 
             if (autosaveInterval > 0f && Time.time >= nextAutosave)
             {

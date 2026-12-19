@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -275,10 +275,23 @@ namespace Imagine.UI
             style.height = diamondSize * 2f + 4f;
             style.alignSelf = Align.Center;
             pickingMode = PickingMode.Ignore;
-            // Une image « separator » : sa hauteur, à l'échelle du skin (au moins celle du dessin).
-            skinned = UISkin.Apply(this, "separator");
-            if (skinned && UISkin.TryGet("separator", out var e))
-                style.height = Mathf.Max(diamondSize * 2f + 4f, e.texture.height * e.scale);
+            // Le skin : le filet « separator » étiré sur toute la largeur, le losange « separator_gem » au centre.
+            skinned = UISkin.ApplyImage(this, "separator");
+            if (skinned)
+            {
+                style.backgroundSize = new BackgroundSize(Length.Percent(100f), Length.Percent(100f));
+                float g = Mathf.Max(11f, diamondSize * 2.4f);
+                style.height = Mathf.Max(diamondSize * 2f + 4f, g);
+                var gem = UISkin.Icon("separator_gem", g);
+                if (gem != null)
+                {
+                    gem.style.position = Position.Absolute;
+                    gem.style.left = Length.Percent(50f);
+                    gem.style.top = Length.Percent(50f);
+                    gem.style.translate = new Translate(Length.Percent(-50f), Length.Percent(-50f));
+                    Add(gem);
+                }
+            }
             generateVisualContent += Draw;
             Ornament.RepaintOnResize(this);
         }
@@ -503,7 +516,16 @@ namespace Imagine.UI
 
         private void Refresh()
         {
-            ImagineTheme.Background(this, hover || focused ? ImagineTheme.Selected : null);
+            bool lit = hover || focused;
+            // Le skin : la ligne éclairée de la maquette ; ApplyBox retire les bordures, on remet le filet du bas ensuite.
+            if (lit && UISkin.ApplyBox(this, "row_hover")) { }
+            else
+            {
+                UISkin.Clear(this);
+                ImagineTheme.Background(this, lit ? ImagineTheme.Selected : null);
+                style.borderBottomWidth = 1f;
+                style.borderBottomColor = ImagineTheme.WithAlpha(ImagineTheme.Trait, 0.6f);
+            }
             nameLabel.style.color = focused ? ImagineTheme.Or : ImagineTheme.Encre;
         }
 
@@ -591,6 +613,7 @@ namespace Imagine.UI
         private readonly VisualElement track, fill, knob;
         private readonly Label valueLabel;
         private bool dragging;
+        private float knobHalf = 7f;
         public float Value { get; private set; }
 
         public ImagineSlider(string name, float min, float max, float value, float step, Func<float, string> format, Action<float> onChange) : base(name)
@@ -622,6 +645,31 @@ namespace Imagine.UI
             knob.style.rotate = new Rotate(new Angle(45f, AngleUnit.Degree));
             ImagineTheme.Background(knob, ImagineTheme.GoldHover);
             ImagineTheme.Border(knob, 1.5f, ImagineTheme.OrProfond);
+            // Le skin : piste en creux, remplissage au reflet doré des jauges, losange du séparateur en guise de curseur.
+            if (UISkin.Has("inset"))
+            {
+                track.style.height = 10f;
+                UISkin.ApplyBox(track, "inset");
+                track.style.unitySliceScale = 0.15f;
+                ImagineTheme.Radius(track, 0f);
+            }
+            if (UISkin.ApplyImage(fill, "gauge_fill"))
+            {
+                fill.style.backgroundSize = new BackgroundSize(Length.Percent(100f), Length.Percent(100f));
+                fill.style.unityBackgroundImageTintColor = new Color(1f, 0.78f, 0.4f);
+                fill.style.backgroundColor = new Color(0.55f, 0.36f, 0.12f);
+                fill.style.top = 2f; fill.style.bottom = 2f; fill.style.left = 2f;
+                ImagineTheme.Radius(fill, 0f);
+            }
+            if (UISkin.Has("separator_gem"))
+            {
+                knob.style.rotate = StyleKeyword.Null;
+                knob.style.width = 22f; knob.style.height = 22f;
+                knob.style.top = -6f;
+                ImagineTheme.Border(knob, 0f, Color.clear);
+                UISkin.ApplyImage(knob, "separator_gem");
+                knobHalf = 11f;
+            }
             track.Add(fill);
             track.Add(knob);
             hit.Add(track);
@@ -663,7 +711,7 @@ namespace Imagine.UI
             float t = Mathf.InverseLerp(min, max, Value);
             fill.style.width = Length.Percent(t * 100f);
             knob.style.left = Length.Percent(t * 100f);
-            knob.style.marginLeft = -7f;
+            knob.style.marginLeft = -knobHalf;
         }
 
         protected override void Step(int direction) => SetValue(Value + direction * (step > 0f ? step : (max - min) / 20f), true);
@@ -692,6 +740,19 @@ namespace Imagine.UI
             mark.style.height = 11f;
             mark.style.rotate = new Rotate(new Angle(45f, AngleUnit.Degree));
             ImagineTheme.Background(mark, ImagineTheme.GoldHover);
+            // Le skin : une case d'inventaire en miniature, le losange doré comme coche.
+            if (UISkin.Has("slot"))
+            {
+                box.style.width = 30f; box.style.height = 30f;
+                box.style.marginRight = 95f;
+                UISkin.ApplyBox(box, "slot");
+                box.style.unitySliceScale = 0.35f;
+            }
+            if (UISkin.ApplyImage(mark, "separator_gem"))
+            {
+                mark.style.rotate = StyleKeyword.Null;
+                mark.style.width = 18f; mark.style.height = 18f;
+            }
             box.Add(mark);
             control.Add(box);
             this.AddManipulator(new Clickable(() => SetValue(!Value, true)));
@@ -791,6 +852,31 @@ namespace Imagine.UI
         }
 
         public VisualElement Tab(int index) => tabs[index];
+
+        /// <summary>
+        /// Met une icône du skin dans une petite case à gauche de l'onglet (onglets de la construction, maquette).
+        /// Sans l'image, l'onglet reste en texte seul.
+        /// </summary>
+        public void SetIcon(int index, string key, float size = 28f)
+        {
+            var icon = UISkin.Icon(key, size);
+            if (icon == null) return;
+            var tab = tabs[index];
+            tab.style.flexDirection = FlexDirection.Row;
+            tab.style.alignItems = Align.Center;
+            tab.style.justifyContent = Justify.FlexStart;
+            tab.style.height = size + 22f;
+            tab.style.paddingLeft = 6f;
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.style.width = size + 12f; box.style.height = size + 12f;
+            box.style.flexShrink = 0;
+            box.style.marginRight = 12f;
+            box.style.alignItems = Align.Center;
+            box.style.justifyContent = Justify.Center;
+            UISkin.ApplyBox(box, "slot");
+            box.Add(icon);
+            tab.Insert(0, box);
+        }
 
         /// <summary>Change le texte d'un onglet (« Mes commandes (2 prêtes) »).</summary>
         public void SetLabel(int index, string text)

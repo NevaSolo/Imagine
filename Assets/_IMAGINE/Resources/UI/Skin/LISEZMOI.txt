@@ -17,3 +17,11 @@ Sans « @ » : un tiers du plus petit côté.
 
 Le centre de l'image est étiré : y mettre une matière unie (cuir, charbon), pas de motif.
 En jeu : Ctrl+F12 recharge ce dossier (rouvrir l'écran pour voir le changement).
+
+Icônes (images entières) : icon_hunger, icon_thirst, icon_stamina, icon_coin,
+map_you, map_village, map_dungeon, map_danger (map_monster en réserve).
+Séparateur : separator (étiré sur la largeur) + separator_gem (losange au centre).
+
+Construction (onglets) : build_structure, build_defense, build_decoration, build_special.
+Création du personnage : portrait_frame (+ _hover, _selected), cadre au centre transparent posé sur les portraits.
+Carte du monde : map_frame (cadre 9-slice, centre transparent), compass (rose des vents).

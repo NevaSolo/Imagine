@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -52,11 +52,17 @@ namespace Imagine.UI
             list.style.width = 280f;
             list.style.marginRight = 20f;
             body.Add(list);
+            if (building != null)
+                for (int i = 0; i < building.buildings.Count; i++) list.SetIcon(i, IconOf(building.buildings[i]));
 
             preview = new VisualElement();
             preview.style.flexGrow = 1;
-            preview.style.backgroundColor = new Color(0f, 0f, 0f, 0.3f);
-            ImagineTheme.Border(preview, 1f, ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.5f));
+            // L'encadré en creux du skin, sinon un fond sombre et un liseré.
+            if (!UISkin.ApplyBox(preview, "inset"))
+            {
+                preview.style.backgroundColor = new Color(0f, 0f, 0f, 0.3f);
+                ImagineTheme.Border(preview, 1f, ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.5f));
+            }
             preview.style.alignItems = Align.Center;
             preview.style.justifyContent = Justify.Center;
             body.Add(preview);
@@ -67,6 +73,7 @@ namespace Imagine.UI
             body.Add(right);
             nameLabel = ImagineTheme.TextLabel("", 32f, ImagineTheme.OrPale, ImagineTheme.TitleFont);
             right.Add(nameLabel);
+            right.Add(new OrnamentLine(320f, 5f) { style = { marginTop = 2f, marginBottom = 4f, alignSelf = Align.FlexStart } });
             description = ImagineTheme.TextLabel("", 18f, ImagineTheme.Encre);
             description.style.marginTop = 6f;
             right.Add(description);
@@ -126,6 +133,23 @@ namespace Imagine.UI
             status.text = enough ? "Tu as tout ce qu'il faut." : "Il manque des matériaux (tu peux quand même essayer l'emplacement).";
             status.style.color = enough ? ImagineTheme.VieOk : ImagineTheme.Alerte;
             construct.SetAvailable(true);
+        }
+
+        /// <summary>
+        /// L'icône de l'onglet, d'après les catégories de la maquette : structures (sols, maisons), défenses (murs),
+        /// décorations (rangement, mobilier) et spécial (ateliers, feu).
+        /// </summary>
+        internal static string IconOf(BuildingData data)
+        {
+            switch (data.id)
+            {
+                case "mur_bois": return "build_defense";
+                case "coffre": return "build_decoration";
+                case "feu_camp":
+                case "etabli":
+                case "forge": return "build_special";
+                default: return "build_structure";
+            }
         }
 
         private void Construct()

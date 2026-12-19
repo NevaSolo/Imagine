@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -58,7 +58,13 @@ namespace Imagine.UI
             detail.enableRichText = true;
             detail.style.whiteSpace = WhiteSpace.Normal;
             detail.style.minHeight = 50f;
-            panel.Content.Add(detail);
+            // La description de l'objet survolé, dans un encadré en creux (skin) sous les deux colonnes.
+            var detailBox = new VisualElement();
+            detailBox.style.marginTop = 10f;
+            detailBox.style.marginBottom = 6f;
+            if (UISkin.ApplyBox(detailBox, "inset")) ImagineTheme.Padding(detailBox, 10f, 18f);
+            detailBox.Add(detail);
+            panel.Content.Add(detailBox);
             panel.Content.Add(ImagineTheme.TextLabel("Clic : passer la case de l'autre côté  ·  Échap ou E : fermer", 16f, ImagineTheme.EncreDouce));
         }
 
@@ -66,6 +72,7 @@ namespace Imagine.UI
         {
             var col = new VisualElement();
             col.style.width = 580f;
+            col.style.flexGrow = 0;
             body.Add(col);
             var head = new VisualElement();
             head.style.flexDirection = FlexDirection.Row;
@@ -77,9 +84,14 @@ namespace Imagine.UI
             count = ImagineTheme.TextLabel("", 17f, ImagineTheme.EncreDouce);
             head.Add(count);
             col.Add(head);
+            col.Add(new OrnamentLine(580f, 5f) { style = { marginBottom = 8f } });
             var grid = new VisualElement();
             grid.style.flexDirection = FlexDirection.Row;
             grid.style.flexWrap = Wrap.Wrap;
+            grid.style.alignContent = Align.FlexStart;
+            grid.style.flexGrow = 1;
+            // Les cases posées dans l'encadré en creux du skin (comme la grille de l'inventaire de la maquette).
+            if (UISkin.ApplyBox(grid, "inset")) { grid.style.paddingTop = 12f; grid.style.paddingBottom = 4f; grid.style.paddingLeft = 14f; grid.style.paddingRight = 6f; }
             col.Add(grid);
             return grid;
         }
@@ -141,7 +153,7 @@ namespace Imagine.UI
             while (views.Count < slots.Count)
             {
                 int index = views.Count;
-                var view = new ItemSlotView(84f);
+                var view = new ItemSlotView(80f);
                 view.Clicked = () => Transfer(from, to, index);
                 view.Hovered = () => Describe(from, index);
                 view.RegisterCallback<NavigationSubmitEvent>(_ => Transfer(from, to, index));
@@ -192,15 +204,27 @@ namespace Imagine.UI
             ImagineTheme.Background(vignette, ImagineTheme.Vignette);
             Add(vignette);
 
+            // Le skin : le texte dans le panneau de cuir et d'or de la maquette, posé sur le voile rouge.
+            VisualElement host = this;
+            if (UISkin.Has("panel"))
+            {
+                var panel = new OrnatePanel { pickingMode = PickingMode.Ignore };
+                panel.style.width = 900f;
+                panel.style.alignItems = Align.Center;
+                panel.Content.style.alignItems = Align.Center;
+                ImagineTheme.Padding(panel.Content, 18f, 30f);
+                Add(panel);
+                host = panel.Content;
+            }
             var title = ImagineTheme.TitleLabel("Vous êtes mort", 96f, ImagineTheme.OrPale, 4f);
             title.style.unityTextOutlineWidth = 0.1f;
             title.style.unityTextOutlineColor = ImagineTheme.OrProfond;
             ImagineTheme.TextShadow(title, 16f, 1f);
-            Add(title);
-            Add(new OrnamentLine(520f, 7f) { style = { marginTop = 4f, marginBottom = 14f } });
+            host.Add(title);
+            host.Add(new OrnamentLine(520f, 7f) { style = { marginTop = 4f, marginBottom = 14f } });
             var sub = ImagineTheme.TextLabel("Votre légende n'est pas finie… vous allez vous relever.", 26f, ImagineTheme.Encre, ImagineTheme.TitleItalicFont);
             ImagineTheme.TextShadow(sub, 8f, 1f);
-            Add(sub);
+            host.Add(sub);
             style.display = DisplayStyle.None;
         }
 

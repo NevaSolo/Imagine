@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -16,7 +16,13 @@ namespace Imagine.UI
     ///   slot, slot_hover, slot_selected,
     ///   tab, tab_hover, tab_selected (onglets), row, row_hover, row_selected (lignes de liste), inset (encadrés),
     ///   HUD : hotbar_slot (+ _selected), gauge (cadre des jauges, intérieur transparent), gauge_fill (reflet en gris, teinté),
-    ///   images entières (sans découpe) : logo (menu principal), portrait_ring, minimap_ring.
+    ///   images entières (sans découpe) : logo (menu principal), portrait_ring, minimap_ring,
+    ///   separator (filet étiré) + separator_gem (losange au centre),
+    ///   icônes : icon_hunger, icon_thirst, icon_stamina, icon_coin,
+    ///   carte : map_you, map_village, map_dungeon, map_danger (map_monster en réserve),
+    ///   map_frame (cadre 9-slice au centre transparent, posé sur la carte du monde), compass (rose des vents),
+    ///   construction : build_structure, build_defense, build_decoration, build_special (onglets),
+    ///   création du personnage : portrait_frame (+ _hover, _selected) — cadre 9-slice au centre transparent, posé sur les portraits.
     /// Une image absente garde le dessin actuel ; une variante absente (_hover, _pressed...) reprend l'image de base.
     ///
     /// Les marges de découpe (en pixels de l'image) se donnent dans le nom, après « @ » :
@@ -49,12 +55,15 @@ namespace Imagine.UI
 
         public static bool Has(string key)
         {
+            if (string.IsNullOrEmpty(key)) return false;
             Load();
             return entries.ContainsKey(key);
         }
 
         public static bool TryGet(string key, out Entry entry)
         {
+            entry = default;
+            if (string.IsNullOrEmpty(key)) return false;
             Load();
             return entries.TryGetValue(key, out entry);
         }
@@ -91,6 +100,62 @@ namespace Imagine.UI
         {
             element.style.backgroundImage = StyleKeyword.Null;
             element.style.backgroundColor = StyleKeyword.Null;
+        }
+
+        /// <summary>
+        /// Pose un cadre du skin (centre transparent : portrait_frame, map_frame) par-dessus l'élément.
+        /// Retourne false si l'image manque (l'appelant garde alors son liseré).
+        /// </summary>
+        public static bool AddFrame(VisualElement host, string key = "portrait_frame")
+        {
+            if (!Has(key)) return false;
+            var frame = new VisualElement { pickingMode = PickingMode.Ignore };
+            frame.style.position = Position.Absolute;
+            frame.style.left = 0; frame.style.top = 0; frame.style.right = 0; frame.style.bottom = 0;
+            Apply(frame, key);
+            host.Add(frame);
+            return true;
+        }
+
+        /// <summary>
+        /// Dessine une image du skin en 9-slice dans l'ancienne interface (IMGUI, OnGUI) : bulles, invite, aide, barres.
+        /// k : l'échelle des bords (en plus de celle du nom de fichier) ; les bords rétrécissent si le rectangle est trop petit.
+        /// </summary>
+        public static bool DrawGUI(Rect r, string key, float k = 0.66f, Color? tint = null)
+        {
+            if (!TryGet(key, out var e)) return false;
+            Texture2D t = e.texture;
+            float tw = t.width, th = t.height;
+            float L = e.left * e.scale * k, R = e.right * e.scale * k, T = e.top * e.scale * k, B = e.bottom * e.scale * k;
+            float sx = Mathf.Min(1f, r.width / Mathf.Max(0.01f, L + R)), sy = Mathf.Min(1f, r.height / Mathf.Max(0.01f, T + B));
+            L *= sx; R *= sx; T *= sy; B *= sy;
+            float[] xs = { r.x, r.x + L, r.xMax - R, r.xMax };
+            float[] ys = { r.y, r.y + T, r.yMax - B, r.yMax };
+            float[] us = { 0f, e.left / tw, 1f - e.right / tw, 1f };
+            float[] fy = { 0f, e.top / th, 1f - e.bottom / th, 1f }; // depuis le haut de l'image
+            Color old = GUI.color;
+            if (tint.HasValue) GUI.color = tint.Value * old;
+            for (int i = 0; i < 3; i++)
+                for (int j = 0; j < 3; j++)
+                {
+                    var pos = new Rect(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]);
+                    if (pos.width <= 0f || pos.height <= 0f) continue;
+                    var tc = new Rect(us[i], 1f - fy[j + 1], us[i + 1] - us[i], fy[j + 1] - fy[j]); // coordonnées de texture : origine en bas
+                    GUI.DrawTextureWithTexCoords(pos, t, tc);
+                }
+            GUI.color = old;
+            return true;
+        }
+
+        /// <summary>Une icône carrée (image entière) de la taille donnée, ou null si le skin ne l'a pas.</summary>
+        public static VisualElement Icon(string key, float size)
+        {
+            if (!Has(key)) return null;
+            var v = new VisualElement { pickingMode = PickingMode.Ignore };
+            v.style.width = size; v.style.height = size;
+            v.style.flexShrink = 0;
+            ApplyImage(v, key);
+            return v;
         }
 
         /// <summary>

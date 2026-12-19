@@ -62,3 +62,10 @@ sysinfo.txt
 /[Aa]ssets/_IMAGINE/Art/Characters/Mixamo.meta
 /[Aa]ssets/_IMAGINE/Art/Quaternius/
 /[Aa]ssets/_IMAGINE/Art/Quaternius.meta
+
+# Herbes préparées pour le terrain (IMAGINE > 9) : maillages copiés de Book of the Dead, pas de redistribution.
+/[Aa]ssets/_IMAGINE/Terrain/Vegetation_BotD/
+/[Aa]ssets/_IMAGINE/Terrain/Vegetation_BotD.meta
+
+# Monde généré par docs/maquettes/make_world.py (se régénère, 250 Mo)
+/WorldSource/

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Imagine.UI
@@ -64,12 +64,17 @@ namespace Imagine.UI
                 marker.style.top = (1f - uv.y) * MapSize - 8f;
                 marker.style.flexDirection = FlexDirection.Row;
                 marker.style.alignItems = Align.Center;
-                var dot = new VisualElement();
                 float d = lm.kind == WorldMap.Kind.Village ? 18f : 14f;
-                dot.style.width = d; dot.style.height = d;
-                ImagineTheme.Radius(dot, lm.kind == WorldMap.Kind.Danger ? 3f : d * 0.5f);
-                dot.style.backgroundColor = WorldMap.ColorOf(lm.kind);
-                ImagineTheme.Border(dot, 2f, new Color(0.1f, 0.06f, 0.03f));
+                var dot = UISkin.Icon(WorldMap.IconOf(lm.kind), 26f);
+                if (dot != null) { marker.style.left = uv.x * MapSize - 13f; marker.style.top = (1f - uv.y) * MapSize - 13f; }
+                else
+                {
+                    dot = new VisualElement();
+                    dot.style.width = d; dot.style.height = d;
+                    ImagineTheme.Radius(dot, lm.kind == WorldMap.Kind.Danger ? 3f : d * 0.5f);
+                    dot.style.backgroundColor = WorldMap.ColorOf(lm.kind);
+                    ImagineTheme.Border(dot, 2f, new Color(0.1f, 0.06f, 0.03f));
+                }
                 marker.Add(dot);
                 bool crowded = false;
                 foreach (var other in labelled)
@@ -87,31 +92,53 @@ namespace Imagine.UI
             you = new VisualElement { pickingMode = PickingMode.Ignore };
             you.style.position = Position.Absolute;
             you.style.width = 26f; you.style.height = 26f;
-            you.generateVisualContent += DrawYou;
+            if (!UISkin.ApplyImage(you, "map_you")) you.generateVisualContent += DrawYou;
             map.Add(you);
 
-            var rose = new CompassStar(110f);
-            rose.style.position = Position.Absolute;
-            rose.style.right = 18f; rose.style.top = 18f;
-            map.Add(rose);
-            var n = ImagineTheme.TextLabel("N", 24f, ImagineTheme.OrPale, ImagineTheme.TitleFont);
-            n.style.position = Position.Absolute;
-            n.style.right = 63f; n.style.top = -10f;
-            ImagineTheme.TextShadow(n, 4f, 1f);
-            map.Add(n);
+            // La rose des vents : celle de la maquette (le N compris), sinon la rose dessinée et son N.
+            var paintedRose = UISkin.Icon("compass", 130f);
+            if (paintedRose != null)
+            {
+                paintedRose.style.position = Position.Absolute;
+                paintedRose.style.right = 40f; paintedRose.style.top = 36f;
+                map.Add(paintedRose);
+            }
+            else
+            {
+                var rose = new CompassStar(110f);
+                rose.style.position = Position.Absolute;
+                rose.style.right = 18f; rose.style.top = 18f;
+                map.Add(rose);
+                var n = ImagineTheme.TextLabel("N", 24f, ImagineTheme.OrPale, ImagineTheme.TitleFont);
+                n.style.position = Position.Absolute;
+                n.style.right = 63f; n.style.top = -10f;
+                ImagineTheme.TextShadow(n, 4f, 1f);
+                map.Add(n);
+            }
+
+            // Le cadre de bois sombre aux coins dorés de la maquette, posé par-dessus la carte (centre transparent).
+            var frame = new VisualElement { pickingMode = PickingMode.Ignore };
+            ImagineTheme.Fill(frame);
+            if (UISkin.Apply(frame, "map_frame"))
+            {
+                ImagineTheme.Border(map, 0f, Color.clear);
+                map.Add(frame);
+            }
 
             // ---- La légende
             var legend = new VisualElement();
             legend.style.marginLeft = 28f;
             legend.style.flexGrow = 1;
+            // L'encadré en creux du skin (la légende de la maquette est dans un cartouche sombre).
+            if (UISkin.ApplyBox(legend, "inset")) ImagineTheme.Padding(legend, 18f, 22f);
             body.Add(legend);
             legend.Add(ImagineTheme.TextLabel("Légende", 28f, ImagineTheme.OrPale, ImagineTheme.TitleFont));
             legend.Add(new OrnamentLine(300f, 5f) { style = { marginTop = 4f, marginBottom = 12f, alignSelf = Align.FlexStart } });
-            Legend(legend, "Vous", new Color(1f, 0.95f, 0.85f));
-            Legend(legend, "Village", WorldMap.ColorOf(WorldMap.Kind.Village));
-            Legend(legend, "Lieu (métier, ressources)", WorldMap.ColorOf(WorldMap.Kind.Place));
-            Legend(legend, "Donjon, ruines", WorldMap.ColorOf(WorldMap.Kind.Dungeon));
-            Legend(legend, "Zone dangereuse", WorldMap.ColorOf(WorldMap.Kind.Danger));
+            Legend(legend, "Vous", new Color(1f, 0.95f, 0.85f), "map_you");
+            Legend(legend, "Village", WorldMap.ColorOf(WorldMap.Kind.Village), WorldMap.IconOf(WorldMap.Kind.Village));
+            Legend(legend, "Lieu (métier, ressources)", WorldMap.ColorOf(WorldMap.Kind.Place), WorldMap.IconOf(WorldMap.Kind.Place));
+            Legend(legend, "Donjon, ruines", WorldMap.ColorOf(WorldMap.Kind.Dungeon), WorldMap.IconOf(WorldMap.Kind.Dungeon));
+            Legend(legend, "Zone dangereuse", WorldMap.ColorOf(WorldMap.Kind.Danger), WorldMap.IconOf(WorldMap.Kind.Danger));
             if (unlabelled.Count > 0)
             {
                 var near = ImagineTheme.TextLabel("Autres lieux (points sans nom) : " + string.Join(", ", unlabelled) + ".", 17f, ImagineTheme.EncreDouce);
@@ -133,17 +160,22 @@ namespace Imagine.UI
             Root.schedule.Execute(Place).Every(100);
         }
 
-        private static void Legend(VisualElement parent, string text, Color color)
+        private static void Legend(VisualElement parent, string text, Color color, string icon = null)
         {
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
             row.style.alignItems = Align.Center;
             row.style.marginBottom = 8f;
-            var dot = new VisualElement();
-            dot.style.width = 16f; dot.style.height = 16f;
-            ImagineTheme.Radius(dot, 8f);
-            dot.style.backgroundColor = color;
-            ImagineTheme.Border(dot, 2f, new Color(0.1f, 0.06f, 0.03f));
+            var dot = icon != null ? UISkin.Icon(icon, 24f) : null;
+            if (dot == null)
+            {
+                dot = new VisualElement();
+                dot.style.width = 16f; dot.style.height = 16f;
+                dot.style.marginLeft = 4f; dot.style.marginRight = 4f;
+                ImagineTheme.Radius(dot, 8f);
+                dot.style.backgroundColor = color;
+                ImagineTheme.Border(dot, 2f, new Color(0.1f, 0.06f, 0.03f));
+            }
             row.Add(dot);
             var l = ImagineTheme.TextLabel(text, 19f, ImagineTheme.Encre);
             l.style.marginLeft = 10f;

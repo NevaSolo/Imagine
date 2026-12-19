@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -142,7 +142,8 @@ namespace Imagine.UI
             if (!ProfileStore.Exists) { Play(); return; }
             var save = Object.FindFirstObjectByType<SaveSystem>();
             UI.CloseAll();
-            if (save != null) save.Load();
+            // L'écran de chargement : la sauvegarde est lue pendant que la jauge avance.
+            if (save != null) UI.Push(new LoadingScreen(() => save.Load()));
         }
 
         private static void Quit()
@@ -208,12 +209,32 @@ namespace Imagine.UI
             panel.style.width = 820f;
             Root.Add(panel);
             panel.Content.Add(new TitleBanner("Crédits"));
+            // Le skin : le logo peint, le filet doré, puis les crédits dans l'encadré en creux, un losange devant chaque titre.
+            var logo = new VisualElement { pickingMode = PickingMode.Ignore };
+            if (UISkin.ApplyImage(logo, "logo"))
+            {
+                logo.style.width = 380f; logo.style.height = 130f;
+                logo.style.alignSelf = Align.Center;
+                panel.Content.Add(logo);
+            }
+            panel.Content.Add(new OrnamentLine(520f, 6f) { style = { marginTop = 4f, marginBottom = 10f } });
+            var box = new VisualElement();
+            if (UISkin.ApplyBox(box, "inset")) ImagineTheme.Padding(box, 10f, 26f);
+            panel.Content.Add(box);
             void Line(string title, string text)
             {
-                var t = ImagineTheme.TextLabel(title, 22f, ImagineTheme.Or, ImagineTheme.TitleFont);
-                t.style.marginTop = 10f;
-                panel.Content.Add(t);
-                panel.Content.Add(ImagineTheme.TextLabel(text, 18f, ImagineTheme.Encre));
+                var head = new VisualElement();
+                head.style.flexDirection = FlexDirection.Row;
+                head.style.alignItems = Align.Center;
+                head.style.marginTop = 10f;
+                var gem = UISkin.Icon("separator_gem", 16f);
+                if (gem != null) { gem.style.marginRight = 8f; head.Add(gem); }
+                head.Add(ImagineTheme.TextLabel(title, 22f, ImagineTheme.Or, ImagineTheme.TitleFont));
+                box.Add(head);
+                var body = ImagineTheme.TextLabel(text, 18f, ImagineTheme.Encre);
+                body.style.whiteSpace = WhiteSpace.Normal;
+                body.style.marginLeft = gem != null ? 24f : 0f;
+                box.Add(body);
             }
             Line("IMAGINE", "Un jeu de NevaSolo.");
             Line("Décor", "Book of the Dead : Environment (Unity Technologies) — terrain et arbres.");

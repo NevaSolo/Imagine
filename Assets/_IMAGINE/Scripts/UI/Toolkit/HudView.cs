@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -36,6 +36,8 @@ namespace Imagine.UI
         private readonly ItemSlotView[] hotbar = new ItemSlotView[HotbarSize];
         private readonly VisualElement buildPanel;
         private readonly Label buildName, buildCost, buildStatus;
+        private readonly VisualElement buildIcon;
+        private BuildingData shownBuilding;
         private string shownRace;
 
         public HudView()
@@ -77,8 +79,10 @@ namespace Imagine.UI
             var info = Row(bars);
             info.style.marginTop = 6f;
             clockLabel = Text(info, "", 16f, ImagineTheme.Encre);
+            var coin = UISkin.Icon("icon_coin", 20f);
+            if (coin != null) { coin.style.marginLeft = 14f; coin.style.marginRight = 4f; info.Add(coin); }
             goldLabel = Text(info, "", 16f, ImagineTheme.Or, ImagineTheme.TextMediumFont);
-            goldLabel.style.marginLeft = 14f;
+            goldLabel.style.marginLeft = coin != null ? 0f : 14f;
 
             // ---- En haut à droite : mini-carte et objectif
             var right = Box(null, 18f, 24f, null);
@@ -126,10 +130,24 @@ namespace Imagine.UI
             // ---- En bas à droite : le mode construction
             buildPanel = Box(null, null, 28f, 28f);
             buildPanel.style.width = 380f;
-            buildPanel.style.backgroundColor = new Color(0.05f, 0.045f, 0.04f, 0.82f);
-            ImagineTheme.Border(buildPanel, 1.5f, ImagineTheme.OrAncien);
-            ImagineTheme.Padding(buildPanel, 12f, 16f);
-            buildName = Text(buildPanel, "", 24f, ImagineTheme.OrPale, ImagineTheme.TitleFont);
+            // Le skin : le panneau de cuir et d'or ; sinon un fond sombre et un liseré.
+            bool skinned = UISkin.ApplyBox(buildPanel, "panel");
+            if (skinned) { buildPanel.style.unitySliceScale = 0.5f; ImagineTheme.Padding(buildPanel, 18f, 24f); }
+            else
+            {
+                buildPanel.style.backgroundColor = new Color(0.05f, 0.045f, 0.04f, 0.82f);
+                ImagineTheme.Border(buildPanel, 1.5f, ImagineTheme.OrAncien);
+                ImagineTheme.Padding(buildPanel, 12f, 16f);
+            }
+            // Le nom, précédé du picto de sa catégorie (onglets de l'écran Construction).
+            var nameRow = Row(buildPanel);
+            buildIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+            buildIcon.style.width = 30f; buildIcon.style.height = 30f;
+            buildIcon.style.marginRight = 8f;
+            buildIcon.style.display = DisplayStyle.None;
+            nameRow.Add(buildIcon);
+            buildName = Text(nameRow, "", 24f, ImagineTheme.OrPale, ImagineTheme.TitleFont);
+            if (skinned) buildPanel.Add(new OrnamentLine(320f, 5f) { style = { marginTop = 2f, marginBottom = 6f, alignSelf = Align.FlexStart } });
             buildCost = Text(buildPanel, "", 16f, ImagineTheme.Encre);
             buildStatus = Text(buildPanel, "", 16f, ImagineTheme.VieOk);
             buildStatus.style.marginBottom = 8f;
@@ -138,9 +156,14 @@ namespace Imagine.UI
                 var row = Row(buildPanel);
                 row.style.marginTop = 3f;
                 var k = Text(row, key, 15f, ImagineTheme.OnBlason, ImagineTheme.TextBoldFont);
-                k.style.backgroundColor = ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.85f);
-                ImagineTheme.Padding(k, 1f, 8f);
-                ImagineTheme.Radius(k, 3f);
+                // La touche : un petit onglet doré du skin ; sinon une pastille d'or.
+                if (UISkin.ApplyBox(k, "tab_selected")) { k.style.unitySliceScale = 0.3f; ImagineTheme.Padding(k, 3f, 8f); }
+                else
+                {
+                    k.style.backgroundColor = ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.85f);
+                    ImagineTheme.Padding(k, 1f, 8f);
+                    ImagineTheme.Radius(k, 3f);
+                }
                 k.style.minWidth = 92f;
                 k.style.unityTextAlign = TextAnchor.MiddleCenter;
                 var a = Text(row, action, 17f, ImagineTheme.Encre);
@@ -299,6 +322,12 @@ namespace Imagine.UI
             buildPanel.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
             buildName.text = building.Selected.displayName;
+            if (shownBuilding != building.Selected)
+            {
+                shownBuilding = building.Selected;
+                bool icon = UISkin.ApplyImage(buildIcon, BuildScreen.IconOf(shownBuilding));
+                buildIcon.style.display = icon ? DisplayStyle.Flex : DisplayStyle.None;
+            }
             buildCost.text = "Coût : " + building.CostText(building.Selected);
             buildStatus.text = building.CanPlaceHere ? "Emplacement libre" : building.Status;
             buildStatus.style.color = building.CanPlaceHere ? ImagineTheme.VieOk : ImagineTheme.Alerte;
@@ -340,7 +369,8 @@ namespace Imagine.UI
         {
             var row = Row(parent);
             row.style.marginTop = 6f;
-            row.Add(new NeedIcon(shape, color, 26f));
+            string key = shape == NeedIcon.Shape.Heart ? "icon_hunger" : shape == NeedIcon.Shape.Drop ? "icon_thirst" : "icon_stamina";
+            row.Add((VisualElement)UISkin.Icon(key, 30f) ?? new NeedIcon(shape, color, 26f));
             var label = Text(row, name, 20f, ImagineTheme.Encre, ImagineTheme.TextMediumFont);
             label.style.width = 112f;
             label.style.marginLeft = 8f;
@@ -479,6 +509,7 @@ namespace Imagine.UI
             private readonly Label north;
             private float mapPixels;
             private bool built;
+            private readonly System.Collections.Generic.List<VisualElement> pictos = new System.Collections.Generic.List<VisualElement>();
 
             public Minimap(float size)
             {
@@ -528,15 +559,22 @@ namespace Imagine.UI
                 foreach (var lm in WorldMap.Landmarks)
                 {
                     Vector2 uv = WorldMap.ToUV(lm.position);
-                    var dot = new VisualElement { pickingMode = PickingMode.Ignore };
-                    dot.style.position = Position.Absolute;
                     float d = lm.kind == WorldMap.Kind.Village ? 12f : 9f;
-                    dot.style.width = d; dot.style.height = d;
+                    var dot = UISkin.Icon(WorldMap.IconOf(lm.kind), d * 1.6f);
+                    if (dot != null) d *= 1.6f;
+                    else
+                    {
+                        dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                        dot.style.width = d; dot.style.height = d;
+                        ImagineTheme.Radius(dot, d * 0.5f);
+                        dot.style.backgroundColor = WorldMap.ColorOf(lm.kind);
+                        ImagineTheme.Border(dot, 1f, new Color(0f, 0f, 0f, 0.8f));
+                    }
+                    dot.style.position = Position.Absolute;
                     dot.style.left = uv.x * mapPixels - d * 0.5f;
                     dot.style.top = (1f - uv.y) * mapPixels - d * 0.5f;
-                    ImagineTheme.Radius(dot, d * 0.5f);
-                    dot.style.backgroundColor = WorldMap.ColorOf(lm.kind);
-                    ImagineTheme.Border(dot, 1f, new Color(0f, 0f, 0f, 0.8f));
+                    // Les pictos restent droits quand la carte tourne.
+                    if (WorldMap.IconOf(lm.kind) != null && UISkin.Has(WorldMap.IconOf(lm.kind))) pictos.Add(dot);
                     map.Add(dot);
                 }
             }
@@ -552,6 +590,7 @@ namespace Imagine.UI
                 map.style.top = size * 0.5f - py;
                 map.style.transformOrigin = new TransformOrigin(px, py, 0f);
                 map.style.rotate = new Rotate(Angle.Degrees(-camYaw));
+                foreach (var picto in pictos) picto.style.rotate = new Rotate(Angle.Degrees(camYaw));
                 arrow.style.rotate = new Rotate(Angle.Degrees(player.eulerAngles.y - camYaw));
                 // Le N sur l'anneau, à l'angle du nord.
                 float a = -camYaw * Mathf.Deg2Rad;

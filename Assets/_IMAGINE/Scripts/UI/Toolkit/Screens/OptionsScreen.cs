@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -43,6 +43,8 @@ namespace Imagine.UI
 
             page = new VisualElement();
             page.style.flexGrow = 1;
+            // L'encadré en creux du skin autour des réglages (comme le détail de l'artisanat).
+            if (UISkin.ApplyBox(page, "inset")) ImagineTheme.Padding(page, 16f, 18f);
             tabs = new VerticalTabs(Tabs, ShowTab);
             body.Add(tabs);
             body.Add(page);

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor; // UnityEngine.UIElements a aussi un « Cursor »
@@ -165,6 +165,9 @@ namespace Imagine.UI
             ImagineTheme.SetFont(root, ImagineTheme.TextFont);
             root.style.color = ImagineTheme.Encre;
             root.style.fontSize = 18f;
+            // Le minimum du thème Unity (les ScrollView coupent et défilent) : Resources/UI/ImagineBase.uss.
+            var baseSheet = Resources.Load<StyleSheet>("UI/ImagineBase");
+            if (baseSheet != null) root.styleSheets.Add(baseSheet);
             hud = new HudView();
             root.Insert(0, hud); // sous les écrans
             death = new DeathOverlay();

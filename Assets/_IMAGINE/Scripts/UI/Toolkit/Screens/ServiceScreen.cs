@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -105,7 +105,8 @@ namespace Imagine.UI
                 Texture2D portrait = ImagineTheme.OptionalImage("Races/" + npc.raceId) ?? ImagineTheme.OptionalImage("Races/humain");
                 ImagineTheme.Background(face, portrait);
                 face.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
-                ImagineTheme.Border(face, 2f, ImagineTheme.OrAncien);
+                // Le cadre de bronze des portraits (skin), sinon un liseré.
+                if (!UISkin.AddFrame(face)) ImagineTheme.Border(face, 2f, ImagineTheme.OrAncien);
                 left.Add(face);
             }
             var name = ImagineTheme.TextLabel(Keeper, 30f, ImagineTheme.OrPale, ImagineTheme.TitleFont);
@@ -122,9 +123,16 @@ namespace Imagine.UI
             headerLabel = ImagineTheme.TextLabel("", 17f, ImagineTheme.Encre);
             headerLabel.style.whiteSpace = WhiteSpace.Normal;
             left.Add(headerLabel);
+            // L'or, précédé de la pièce de la maquette.
+            var goldRow = new VisualElement();
+            goldRow.style.flexDirection = FlexDirection.Row;
+            goldRow.style.alignItems = Align.Center;
+            goldRow.style.marginTop = 12f;
+            left.Add(goldRow);
+            var coin = UISkin.Icon("icon_coin", 26f);
+            if (coin != null) { coin.style.marginRight = 6f; goldRow.Add(coin); }
             goldLabel = ImagineTheme.TextLabel("", 21f, ImagineTheme.Or, ImagineTheme.TextMediumFont);
-            goldLabel.style.marginTop = 12f;
-            left.Add(goldLabel);
+            goldRow.Add(goldLabel);
 
             // ---- Les onglets
             tabs = new VerticalTabs(TabNames(), i =>

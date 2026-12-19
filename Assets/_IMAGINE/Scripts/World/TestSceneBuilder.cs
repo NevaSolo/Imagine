@@ -21,6 +21,12 @@ namespace Imagine
     {
         public int seed = 12345;
         public bool buildOnAwake = true;
+
+        [Tooltip("Monde vide : seulement le terrain, le joueur et l'interface (pas de village, d'arbres, de monstres...). " +
+                 "Décoché : le monde de test complet d'avant revient. Voir docs/10_TERRAIN_TUTORIEL.pdf.")]
+        public bool emptyWorld = true;
+        [Tooltip("Monde vide : où apparaît le joueur (un objet vide placé dans la scène). Vide = au centre du terrain.")]
+        public Transform playerSpawnPoint;
         [Tooltip("Afficher le menu principal au lancement (décoché : on arrive directement en jeu, pratique pour tester).")]
         public bool showMainMenu = true;
 
@@ -53,8 +59,16 @@ namespace Imagine
             if (buildOnAwake) Build();
         }
 
+        private Terrain[] sceneTerrains; // terrains posés à la main dans la scène (IMAGINE > 8), plusieurs si le monde a été agrandi
+        private Vector3 spawn = PlayerSpawn;
+
         public void Build()
         {
+            sceneTerrains = FindObjectsByType<Terrain>(FindObjectsSortMode.None);
+            if (emptyWorld) { BuildEmpty(); return; }
+            // Monde complet : il génère son propre terrain, ceux de la scène sont cachés pour ne pas se superposer.
+            foreach (Terrain t in sceneTerrains) t.gameObject.SetActive(false);
+
             Random.InitState(seed);
             world = new GameObject("Monde (généré)").transform;
             var templates = new GameObject("Modèles de bâtiments (cachés)").transform;
@@ -88,6 +102,53 @@ namespace Imagine
             MessageLog.Add("2) Ouvrez la fabrication [C] : fabriquez une hache et une pioche.");
             MessageLog.Add("3) Surveillez faim et soif : baies, viande cuite au feu, eau du puits.");
             MessageLog.Add("4) Forêt à l'est, carrière au nord-ouest. Ruines au nord : TRÈS dangereuses (surtout la nuit).");
+        }
+
+        /// <summary>
+        /// Monde vide : seulement le terrain (celui de la scène, sinon un terrain généré nu), le joueur,
+        /// le cycle jour/nuit, la sauvegarde et l'interface. Le décor se place à la main dans la scène.
+        /// </summary>
+        private void BuildEmpty()
+        {
+            Random.InitState(seed);
+            world = new GameObject("Monde (généré)").transform;
+            var templates = new GameObject("Modèles de bâtiments (cachés)").transform;
+            Content = GameContent.CreateDefault(templates);
+
+            SetupLighting();
+            if (sceneTerrains.Length == 0)
+            {
+                CreateGround();
+                ground?.Apply();
+            }
+
+            // Le joueur apparaît au point choisi (ou au centre), posé sur le sol même s'il a été sculpté.
+            Vector3 p = playerSpawnPoint != null ? playerSpawnPoint.position : PlayerSpawn;
+            Terrain t = sceneTerrains.Length > 0 ? TerrainUnder(p) : ground?.Terrain;
+            if (t != null) p.y = Mathf.Max(p.y, t.SampleHeight(p) + t.transform.position.y + 0.1f);
+            spawn = p;
+
+            CreatePlayer();
+            CreateHUD();
+            CreateManagers();
+            WorldState.RespawnGroundItems();
+
+            // Les régions posées dans la scène (IMAGINE > 11) apparaissent sur la carte du monde et la mini-carte.
+            foreach (RegionMarker region in FindObjectsByType<RegionMarker>(FindObjectsSortMode.None))
+                UI.WorldMap.Register(region.regionName, region.transform.position, region.kind);
+
+            MessageLog.Add("Bienvenue dans IMAGINE ! Le monde est vide : à toi de le construire.", new Color(1f, 0.9f, 0.6f));
+        }
+
+        /// <summary>Le terrain de la scène qui est sous ce point (le monde peut être fait de plusieurs terrains côte à côte).</summary>
+        private Terrain TerrainUnder(Vector3 p)
+        {
+            foreach (Terrain t in sceneTerrains)
+            {
+                Vector3 o = t.transform.position, size = t.terrainData.size;
+                if (p.x >= o.x && p.x <= o.x + size.x && p.z >= o.z && p.z <= o.z + size.z) return t;
+            }
+            return sceneTerrains[0];
         }
 
         /// <summary>Les lieux de la carte du monde (M) et de la mini-carte : village, métiers, repaires dangereux.</summary>
@@ -2746,7 +2807,7 @@ namespace Imagine
         {
             var player = new GameObject("Joueur");
             player.tag = "Player";
-            player.transform.position = PlayerSpawn;
+            player.transform.position = spawn;
 
             var controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f;
@@ -2779,7 +2840,7 @@ namespace Imagine
             player.AddComponent<UniqueItemTracker>();
 
             var respawn = player.AddComponent<PlayerRespawn>();
-            respawn.spawnPoint = PlayerSpawn;
+            respawn.spawnPoint = spawn;
 
             var held = player.AddComponent<HeldItemVisual>();
             held.equipment = equipment;
@@ -2809,7 +2870,7 @@ namespace Imagine
                 cam = camObject.AddComponent<Camera>();
                 camObject.AddComponent<AudioListener>();
             }
-            cam.farClipPlane = 500f;
+            cam.farClipPlane = emptyWorld ? 25000f : 500f; // monde vide : ton terrain peut faire des kilomètres (montagnes visibles de loin)
             var follow = cam.GetComponent<PlayerCamera>();
             if (follow == null) follow = cam.gameObject.AddComponent<PlayerCamera>();
             follow.target = player.transform;

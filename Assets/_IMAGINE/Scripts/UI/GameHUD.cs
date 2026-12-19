@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -64,7 +64,7 @@ namespace Imagine
         private float sleepStart = -100f;
         private const float SleepFade = 3.5f;
         private float scale = 1f, viewWidth, viewHeight;
-        private GUIStyle slotStyle, titleStyle, richStyle, centerStyle, promptStyle, bubbleStyle;
+        private GUIStyle slotStyle, titleStyle, richStyle, centerStyle, promptStyle, bubbleStyle, bubbleTextStyle, promptTextStyle;
 
         // Les actions de l'interface sont exécutées dans Update et non pendant OnGUI,
         // pour ne pas modifier les listes pendant qu'Unity les dessine.
@@ -290,6 +290,9 @@ namespace Imagine
             viewHeight = referenceHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
+            // Mort : l'écran de mort (UI Toolkit) occupe tout ; ni aide, ni bulles, ni invite par-dessus.
+            if (UI.ImagineUI.Instance != null && health != null && health.IsDead) return;
+
             DrawMonsterBars();
             DrawNpcs();
             bool toolkitHud = UI.ImagineUI.Instance != null; // le HUD « bronze » (HudView) remplace l'état, les messages et la barre de construction
@@ -338,10 +341,32 @@ namespace Imagine
                 fontSize = 13, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = true,
                 padding = new RectOffset(8, 8, 5, 5),
             };
+            // Les mêmes, sans la boîte grise d'IMGUI : le texte posé sur une image du skin.
+            var ink = new Color(0.93f, 0.88f, 0.78f);
+            bubbleTextStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13, alignment = TextAnchor.MiddleCenter, richText = true, wordWrap = true,
+                padding = new RectOffset(8, 8, 5, 5),
+            };
+            bubbleTextStyle.normal.textColor = ink;
+            promptTextStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter, richText = true };
+            promptTextStyle.normal.textColor = ink;
         }
 
         private static void Bar(Rect rect, float fill, Color color)
         {
+            // Le skin : la jauge du HUD (reflet teinté, cadre à pointe dorée).
+            if (UI.UISkin.TryGet("gauge_fill", out var shine) && UI.UISkin.Has("gauge"))
+            {
+                GUI.color = new Color(0.04f, 0.035f, 0.03f, 0.85f);
+                GUI.DrawTexture(rect, Texture2D.whiteTexture);
+                GUI.color = new Color(Mathf.Min(1f, color.r * 1.35f), Mathf.Min(1f, color.g * 1.35f), Mathf.Min(1f, color.b * 1.35f), 1f);
+                GUI.DrawTexture(new Rect(rect.x + 1, rect.y + 1, (rect.width - 2) * Mathf.Clamp01(fill), rect.height - 2), shine.texture,
+                                ScaleMode.StretchToFill);
+                GUI.color = Color.white;
+                UI.UISkin.DrawGUI(new Rect(rect.x - 1, rect.y - 1, rect.width + 9, rect.height + 2), "gauge", 0.3f);
+                return;
+            }
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = color;
@@ -445,7 +470,10 @@ namespace Imagine
             // Avec l'interface Toolkit, le coin haut-droit appartient à la minimap :
             // l'aide descend en bas à droite (au-dessus de la barre de construction).
             float y = UI.ImagineUI.Instance != null ? viewHeight - 174 - 150 : 10;
-            GUI.Box(new Rect(viewWidth - 330, y, 320, 164), "");
+            // En mode construction, le panneau du bâtiment (HUD Toolkit) occupe le bas à droite : l'aide monte au-dessus.
+            if (UI.ImagineUI.Instance != null && building != null && building.IsBuilding) y -= 60;
+            if (!UI.UISkin.DrawGUI(new Rect(viewWidth - 334, y - 4, 328, 172), "panel", 0.4f))
+                GUI.Box(new Rect(viewWidth - 330, y, 320, 164), "");
             GUI.Label(new Rect(viewWidth - 320, y + 4, 300, 160), help, richStyle);
         }
 
@@ -472,7 +500,11 @@ namespace Imagine
             if (interactor.Current != null) text = $"<b>[E]</b> {interactor.Current.Prompt}";
             else if (interactor.NearbyResource != null) text = $"<b>[Clic gauche]</b> Frapper : {interactor.NearbyResource.HintText}";
 
-            if (text != null) GUI.Box(new Rect(viewWidth * 0.5f - 260, viewHeight * 0.68f, 520, 34), text, promptStyle);
+            if (text == null) return;
+            var rect = new Rect(viewWidth * 0.5f - 260, viewHeight * 0.68f, 520, 34);
+            // Le skin : la ligne de liste de la maquette sous le texte ; sinon la boîte IMGUI.
+            if (UI.UISkin.DrawGUI(rect, "row", 0.45f)) GUI.Label(rect, text, promptTextStyle);
+            else GUI.Box(rect, text, promptStyle);
         }
 
         private void DrawMonsterBars()
@@ -529,7 +561,10 @@ namespace Imagine
                     GUIContent content = new GUIContent(speech.Text);
                     float width = Mathf.Min(300f, bubbleStyle.CalcSize(content).x + 20f);
                     float height = bubbleStyle.CalcHeight(content, width);
-                    GUI.Box(new Rect(x - width * 0.5f, y - 24 - height, width, height), content, bubbleStyle);
+                    var bubble = new Rect(x - width * 0.5f, y - 24 - height, width, height);
+                    // Le skin : un petit panneau de cuir et d'or ; sinon la boîte IMGUI.
+                    if (UI.UISkin.DrawGUI(bubble, "panel", 0.25f)) GUI.Label(bubble, content, bubbleTextStyle);
+                    else GUI.Box(bubble, content, bubbleStyle);
                 }
             }
         }
@@ -1499,6 +1534,7 @@ namespace Imagine
             GUI.color = new Color(0f, 0f, 0f, alpha);
             GUI.DrawTexture(new Rect(0, 0, viewWidth, viewHeight), Texture2D.whiteTexture);
             GUI.color = new Color(1f, 1f, 1f, alpha);
+            UI.UISkin.DrawGUI(new Rect(viewWidth * 0.5f - 230, viewHeight * 0.5f - 28, 460, 56), "banner", 0.5f); // le titre en bannière
             GUI.Label(new Rect(0, viewHeight * 0.5f - 15, viewWidth, 30), $"<size=20>{sleepText}</size>", centerStyle);
             GUI.color = Color.white;
         }
