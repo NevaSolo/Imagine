@@ -18,8 +18,12 @@ namespace Imagine.UI
 
         public Action Clicked, DoubleClicked, Hovered;
 
-        public ItemSlotView(float size)
+        private readonly string skinKey;
+
+        /// <param name="skinKey">Le nom de l'image du skin (« slot » ; « hotbar_slot » pour la barre d'objets).</param>
+        public ItemSlotView(float size, string skinKey = "slot")
         {
+            this.skinKey = skinKey;
             focusable = true;
             tabIndex = 0;
             style.width = size;
@@ -106,12 +110,21 @@ namespace Imagine.UI
         /// <summary>Couleur du texte de quantité (vert = assez, orange = manque) pour les matériaux d'une recette.</summary>
         public void SetCountColor(Color color) => amount.style.color = color;
 
-        private void Refresh() => MarkDirtyRepaint();
+        private bool skinned;
+
+        private void Refresh()
+        {
+            // Le skin : slot, slot_hover, slot_selected (une variante absente reprend « slot »).
+            string state = selected ? "_selected" : hover || focused ? "_hover" : "";
+            skinned = UISkin.Apply(this, skinKey + state, UISkin.Has(skinKey) ? skinKey : "slot" + state)
+                      || UISkin.Apply(this, "slot");
+            MarkDirtyRepaint();
+        }
 
         private void Draw(MeshGenerationContext mgc)
         {
             float w = resolvedStyle.width, h = resolvedStyle.height;
-            if (float.IsNaN(w) || w < 8f) return;
+            if (skinned || float.IsNaN(w) || w < 8f) return;
             var p = mgc.painter2D;
             bool lit = hover || focused;
             // Une case CREUSÉE dans le cuir : ombre intérieure en haut à gauche, reflet en bas à droite.

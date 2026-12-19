@@ -12,6 +12,9 @@ namespace Imagine
         [Header("Vitesses")]
         public float walkSpeed = 4f;
         public float sprintSpeed = 7f;
+        [Tooltip("Vitesse en garde (clic droit), en part de la marche.")]
+        public float guardSpeedFactor = 0.6f;
+        private PlayerCombat combat;
         public float rotationSpeed = 12f;
 
         [Header("Saut & gravité")]
@@ -69,6 +72,11 @@ namespace Imagine
             }
             input = Vector2.ClampMagnitude(input, 1f);
 
+            // En garde (clic droit) : pas de course, on avance à pas mesurés, face à la caméra (pas de côté, recul).
+            if (combat == null) combat = GetComponent<PlayerCombat>();
+            bool guarding = combat != null && combat.IsGuarding;
+            if (guarding) sprint = false;
+
             // 2) Direction relative à la caméra (on ignore la hauteur).
             Vector3 forward = Vector3.forward, right = Vector3.right;
             if (cameraTransform != null)
@@ -86,12 +94,18 @@ namespace Imagine
                 survival.IsSprinting = sprint;
                 if (jump && controller.isGrounded) jump = survival.TryUseStamina(jumpStaminaCost);
             }
-            float speed = sprint ? sprintSpeed : walkSpeed;
+            float speed = guarding ? walkSpeed * guardSpeedFactor : sprint ? sprintSpeed : walkSpeed;
             if (buffs == null) buffs = GetComponent<PlayerBuffs>();
             if (buffs != null) speed *= buffs.SpeedMultiplier; // englué dans une toile...
 
             // 3) Le personnage se tourne vers sa direction de déplacement.
-            if (move.sqrMagnitude > 0.01f)
+            if (guarding)
+            {
+                // En garde, on fait face à la caméra : le bouclier reste tourné vers l'adversaire.
+                if (forward.sqrMagnitude > 0.01f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(forward), rotationSpeed * 0.5f * Time.deltaTime);
+            }
+            else if (move.sqrMagnitude > 0.01f)
             {
                 Quaternion target = Quaternion.LookRotation(move);
                 transform.rotation = Quaternion.Slerp(transform.rotation, target, rotationSpeed * Time.deltaTime);

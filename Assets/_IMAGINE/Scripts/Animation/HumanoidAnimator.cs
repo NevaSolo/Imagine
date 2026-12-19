@@ -31,6 +31,8 @@ namespace Imagine
         public float attackDuration = 0.32f;
         [Tooltip("Angle du bras droit au repos quand il tient un objet.")]
         public float holdArmAngle = -40f;
+        [Tooltip("Modèle animé par des clips : de combien le bras qui tient un objet se lève vers l'avant (par-dessus le clip).")]
+        public float holdOverlayAngle = -25f;
 
         private HumanoidRig rig;
         private Transform owner;
@@ -56,7 +58,7 @@ namespace Imagine
             if (health != null) health.OnDamaged += OnDamaged;
 
             lastPosition = owner.position;
-            if (rig.body != null) bodyBasePosition = rig.body.localPosition;
+            if (rig.body != null && !rig.animated) bodyBasePosition = rig.body.localPosition;
         }
 
         private void OnDestroy()
@@ -71,6 +73,7 @@ namespace Imagine
         {
             float dt = Time.deltaTime;
             if (dt <= 0f || rig == null) return;
+            if (rig.animated) { Overlay(); return; }
 
             // 1) Vitesse au sol, mesurée d'après le déplacement réel (marche pour tout le monde).
             Vector3 delta = owner.position - lastPosition;
@@ -134,6 +137,36 @@ namespace Imagine
             float fall = Mathf.SmoothStep(0f, 1f, death);
             transform.localRotation = Quaternion.Euler(-90f * fall, 0f, 0f);
             transform.localPosition = Vector3.up * (0.13f * fall);
+        }
+
+        /// <summary>
+        /// Modèle animé par des clips (Mixamo) : l'Animator a déjà posé le squelette (repos, marche, saut, mort...).
+        /// On ajoute PAR-DESSUS ce qui n'a pas encore de clip : le bras qui tient un objet, le coup d'outil, le coup de poing.
+        /// </summary>
+        private void Overlay()
+        {
+            if (health != null && health.IsDead) return;
+            var library = CharacterModelLibrary.Instance;
+            if (library != null && library.attackClips) return; // les coups et la garde ont leurs clips
+            Transform arm = rig.shoulderR;
+            if (arm == null) return;
+            Vector3 right = transform.right, up = transform.up;
+
+            bool holding = equipment != null && equipment.MainHand != null;
+            float rest = holding ? holdOverlayAngle : 0f;
+            float angle = rest, twist = 0f;
+            if (combat != null)
+            {
+                float t = (Time.time - combat.LastAttackTime) / attackDuration;
+                if (t >= 0f && t < 1f)
+                {
+                    angle = holding ? ToolSwing(t, rest) : Punch(t, rest);
+                    if (!holding) twist = -20f * Mathf.Sin(t * Mathf.PI);
+                }
+            }
+            // Même convention que les articulations « à la main » : angle négatif = bras vers l'avant.
+            if (Mathf.Abs(angle) > 0.01f) arm.rotation = Quaternion.AngleAxis(angle, right) * arm.rotation;
+            if (rig.body != null && Mathf.Abs(twist) > 0.01f) rig.body.rotation = Quaternion.AngleAxis(twist, up) * rig.body.rotation;
         }
 
         // Coup avec un objet : le bras monte derrière l'épaule, s'abat vers l'avant, puis revient.

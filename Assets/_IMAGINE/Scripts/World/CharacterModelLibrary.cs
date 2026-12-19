@@ -25,6 +25,11 @@ namespace Imagine
         [Tooltip("Drakéides (écailles, cornes).")]
         public GameObject reptile;
 
+        [Tooltip("Les animations Mixamo (menu IMAGINE > 7. Relier les animations Mixamo). Vide = animation « à la main » (HumanoidAnimator).")]
+        public RuntimeAnimatorController controller;
+        [Tooltip("Le contrôleur a des clips d'attaque (poings, épée) : HumanoidAnimator n'ajoute plus ses coups « à la main ».")]
+        public bool attackClips;
+
         [Tooltip("Taille du modèle pour une échelle de 1 (humain adulte), en mètres.")]
         public float baseHeight = 1.8f;
 

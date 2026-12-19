@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Imagine
 {
     /// <summary>
-    /// Clic gauche = frapper devant soi.
+    /// Clic gauche = frapper devant soi. Clic droit maintenu (arme ou outil en main) = garde : 70 % des coups de face arrêtés.
     /// Un seul geste pour tout : couper un arbre, miner un rocher ou attaquer un monstre.
     /// Les dégâts / la portée / la vitesse dépendent de l'objet en main (PlayerEquipment).
     ///
@@ -18,6 +18,17 @@ namespace Imagine
         public float attackStaminaCost = 6f;
 
         public float LastAttackTime { get; private set; } = -10f;
+
+        [Header("Garde (clic droit maintenu, un objet en main)")]
+        [Tooltip("Part des dégâts arrêtés quand on est en garde et que le coup vient de devant.")]
+        [Range(0f, 1f)] public float guardBlock = 0.7f;
+        [Tooltip("Endurance perdue à chaque coup paré.")]
+        public float guardStaminaPerHit = 5f;
+        [Tooltip("Demi-angle (degrés) devant soi couvert par la garde.")]
+        public float guardAngle = 75f;
+
+        /// <summary>En garde : bouclier levé, face à la caméra, on se déplace en pas de côté.</summary>
+        public bool IsGuarding { get; private set; }
 
         private PlayerEquipment equipment;
         private Inventory inventory;
@@ -43,11 +54,57 @@ namespace Imagine
             if (Camera.main != null) cameraTransform = Camera.main.transform;
         }
 
+        private void OnEnable()
+        {
+            var h = GetComponent<Health>();
+            if (h != null) h.incomingDamageScale = GuardScale;
+        }
+
+        private void OnDisable()
+        {
+            var h = GetComponent<Health>();
+            if (h != null && h.incomingDamageScale == GuardScale) h.incomingDamageScale = null;
+            IsGuarding = false;
+        }
+
+        /// <summary>Un coup reçu de face pendant la garde : en grande partie arrêté (et un peu d'endurance perdue).</summary>
+        private float GuardScale(GameObject source)
+        {
+            if (!IsGuarding || source == null) return 1f;
+            Vector3 to = Vector3.ProjectOnPlane(source.transform.position - transform.position, Vector3.up);
+            if (to.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, to) > guardAngle) return 1f; // pris de côté ou de dos
+            if (survival != null && !survival.TryUseStamina(guardStaminaPerHit))
+            {
+                IsGuarding = false; // à bout de souffle, la garde cède
+                MessageLog.Add("Trop épuisé : la garde cède !", MessageLog.Warning);
+                return 1f;
+            }
+            return 1f - guardBlock;
+        }
+
+        // Le pas en avant des frappes, posé sur le modèle animé (qui peut être reconstruit : changement d'apparence).
+        private float nextStrikeCheck;
+        private void EnsureStrikeStep()
+        {
+            if (Time.time < nextStrikeCheck) return;
+            nextStrikeCheck = Time.time + 0.5f;
+            var anim = GetComponentInChildren<Animator>();
+            if (anim != null && anim.runtimeAnimatorController != null && anim.GetComponent<StrikeRootMotion>() == null)
+                anim.gameObject.AddComponent<StrikeRootMotion>();
+        }
+
         private void Update()
         {
+            EnsureStrikeStep();
+            IsGuarding = false;
             if (UIState.MenuOpen) return;
             if (health != null && health.IsDead) return;
             if (building != null && building.IsBuilding) return; // en mode construction, le clic sert à placer
+
+            // Garde : clic droit maintenu, avec une arme ou un outil de corps à corps en main.
+            ItemData held = equipment != null ? equipment.MainHand : null;
+            IsGuarding = Input.GetMouseButton(1) && held != null && !held.isRanged
+                         && (survival == null || !survival.IsExhausted);
 
             if (Input.GetMouseButtonDown(0) && Time.time >= nextAttackTime) Attack();
         }

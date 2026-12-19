@@ -743,8 +743,17 @@ namespace Imagine
                 return null;
             }
 
-            // Pas de clip pour l'instant : l'Animator ne doit pas toucher aux os (HumanoidAnimator s'en charge).
-            animator.enabled = false;
+            // Des clips Mixamo reliés (menu IMAGINE > 7) ? L'Animator anime le squelette, intact.
+            // Sinon, il ne doit pas toucher aux os : HumanoidAnimator s'en charge « à la main ».
+            RuntimeAnimatorController clips = CharacterModelLibrary.Instance.controller;
+            bool animated = clips != null;
+            animator.enabled = animated;
+            if (animated)
+            {
+                animator.runtimeAnimatorController = clips;
+                animator.applyRootMotion = false; // c'est le jeu qui déplace le personnage, pas l'animation
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
 
             // Mise à l'échelle : un humain adulte = baseHeight (1,8 m), puis taille et carrure de la race.
             var renderers = instance.GetComponentsInChildren<Renderer>();
@@ -759,16 +768,27 @@ namespace Imagine
             }
 
             var rig = model.gameObject.AddComponent<HumanoidRig>();
-            rig.hipL = JointPivot("Hanche G", legL, model);
-            rig.hipR = JointPivot("Hanche D", legR, model);
-            rig.body = JointPivot("Buste", spine, model);
-            rig.head = JointPivot("Tête", head, model);
-            rig.shoulderL = JointPivot("Épaule G", armL, model);
-            rig.shoulderR = JointPivot("Épaule D", armR, model);
+            rig.animated = animated;
+            if (animated)
+            {
+                // Le squelette reste intact (l'Animator le reconnaît par ses os) : on pointe les vrais os.
+                rig.hipL = legL; rig.hipR = legR;
+                rig.body = spine; rig.head = head;
+                rig.shoulderL = armL; rig.shoulderR = armR;
+            }
+            else
+            {
+                rig.hipL = JointPivot("Hanche G", legL, model);
+                rig.hipR = JointPivot("Hanche D", legR, model);
+                rig.body = JointPivot("Buste", spine, model);
+                rig.head = JointPivot("Tête", head, model);
+                rig.shoulderL = JointPivot("Épaule G", armL, model);
+                rig.shoulderR = JointPivot("Épaule D", armR, model);
 
-            // Les modèles Mixamo sont livrés bras à l'horizontale (pose en T) : on baisse les bras le long du corps.
-            armL.rotation = Quaternion.AngleAxis(75f, model.forward) * armL.rotation;
-            armR.rotation = Quaternion.AngleAxis(-75f, model.forward) * armR.rotation;
+                // Les modèles Mixamo sont livrés bras à l'horizontale (pose en T) : on baisse les bras le long du corps.
+                armL.rotation = Quaternion.AngleAxis(75f, model.forward) * armL.rotation;
+                armR.rotation = Quaternion.AngleAxis(-75f, model.forward) * armR.rotation;
+            }
 
             // Prise en main : au creux de la main droite, orientée comme sur le modèle en formes simples.
             Transform finger = Bone(HumanBodyBones.RightMiddleProximal);
@@ -776,6 +796,9 @@ namespace Imagine
             rig.handSocket.SetParent(handR, false);
             rig.handSocket.position = finger != null ? Vector3.Lerp(handR.position, finger.position, 0.7f) : handR.position;
             rig.handSocket.rotation = model.rotation * Quaternion.Euler(120f, 0f, 0f);
+            // Animé : le bras est encore en pose en T ici ; on oriente la prise comme si le bras était baissé
+            // (même rotation que le cas « à la main »), pour que l'objet tombe juste une fois le bras le long du corps.
+            if (animated) rig.handSocket.rotation = Quaternion.AngleAxis(75f, model.forward) * rig.handSocket.rotation;
             rig.handSocket.localScale = new Vector3(1f / handR.lossyScale.x, 1f / handR.lossyScale.y, 1f / handR.lossyScale.z);
 
             // Armure : un plastron simple sur le buste (sa couleur vient de l'objet équipé).

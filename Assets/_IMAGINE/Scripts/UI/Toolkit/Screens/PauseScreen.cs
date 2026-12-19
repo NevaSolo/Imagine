@@ -34,6 +34,7 @@ namespace Imagine.UI
             var resume = new ImagineButton("Reprendre", () => UI.CloseAll(), ImagineButton.Kind.Primary, 58f);
             panel.Content.Add(resume);
             panel.Content.Add(new ImagineButton("Inventaire", OpenInventory));
+            panel.Content.Add(new ImagineButton("Carte du monde", () => { UI.CloseAll(); UI.OpenWorldMap(); }));
             panel.Content.Add(new ImagineButton("Sauvegarder", Save));
             panel.Content.Add(new ImagineButton("Options", () => UI.Push(new OptionsScreen())));
             panel.Content.Add(new ImagineButton("Quitter au menu principal", QuitToMenu));

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace Imagine.UI
 {
     /// <summary>
-    /// LA CHARTE GRAPHIQUE v2 « Or et cuir », en code (voir docs/IMAGINE_Charte_graphique.pdf et docs/09_INTERFACE.md).
+    /// LA CHARTE GRAPHIQUE v3 « Bronze et charbon » (maquette docs/pdf : panneaux charbon, cadres de bronze patiné), en code (voir docs/IMAGINE_Charte_graphique.pdf et docs/09_INTERFACE.md).
     ///
     ///   Couleurs  : celles de la charte v1 (thème Nuit) + trois ors « métal » pour les cadres et les reliefs.
     ///   Polices   : Cormorant Garamond (titres, en capitales espacées) et Alegreya Sans (interface),
@@ -16,20 +16,20 @@ namespace Imagine.UI
     {
         // ================================================================== Couleurs
 
-        public static readonly Color Fond = Hex("#15130f");
-        public static readonly Color Surface = Hex("#221e18");
-        public static readonly Color Relief = Hex("#2e2820");
-        public static readonly Color Trait = Hex("#4a4134");
-        public static readonly Color Encre = Hex("#ece3cf");
-        public static readonly Color EncreDouce = Hex("#b3a78f");
+        public static readonly Color Fond = Hex("#12100d");
+        public static readonly Color Surface = Hex("#1a1713");
+        public static readonly Color Relief = Hex("#25201a");
+        public static readonly Color Trait = Hex("#3d352b");
+        public static readonly Color Encre = Hex("#ebdfc6");
+        public static readonly Color EncreDouce = Hex("#a89c86");
         /// <summary>L'or « lumière » : texte important, sélection, focus.</summary>
-        public static readonly Color Or = Hex("#ffd54a");
+        public static readonly Color Or = Hex("#e8c27c");
         /// <summary>L'or « métal » des cadres et des liserés.</summary>
-        public static readonly Color OrAncien = Hex("#c9a24a");
-        public static readonly Color OrPale = Hex("#fff0a8");
-        public static readonly Color OrProfond = Hex("#8a6214");
+        public static readonly Color OrAncien = Hex("#a87f48");
+        public static readonly Color OrPale = Hex("#f2ddb0");
+        public static readonly Color OrProfond = Hex("#4a3218");
         /// <summary>Texte posé sur un aplat d'or.</summary>
-        public static readonly Color OnBlason = Hex("#241b05");
+        public static readonly Color OnBlason = Hex("#f8ebcb");
         public static readonly Color VieOk = Hex("#8aff8a");
         public static readonly Color Alerte = Hex("#ff9a6a");
         public static readonly Color Legendaire = Hex("#c58aff");
@@ -74,7 +74,7 @@ namespace Imagine.UI
         /// <summary>Un titre : Cormorant Garamond, en capitales espacées.</summary>
         public static Label TitleLabel(string text, float size, Color color, float spacing = 3f)
         {
-            var label = new Label(text.ToUpperInvariant());
+            var label = new Label(text); // casse normale, comme les maquettes (« Création du personnage »)
             SetFont(label, TitleFont);
             label.style.fontSize = size;
             label.style.color = color;
@@ -118,7 +118,7 @@ namespace Imagine.UI
                 const int size = 512;
                 leather = NewTexture(size, size);
                 var pixels = new Color[size * size];
-                Color top = Hex("#2d261d"), bottom = Hex("#14110d");
+                Color top = Hex("#201c18"), bottom = Hex("#0d0b09");
                 for (int y = 0; y < size; y++)
                 {
                     float v = (y + 0.5f) / size; // 0 = bas de la texture
@@ -130,8 +130,8 @@ namespace Imagine.UI
                                     + Mathf.PerlinNoise(x * 0.9f + 91f, y * 0.9f + 53f) * 0.15f;
                         float edge = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v));
                         float vignetteK = Mathf.Lerp(0.72f, 1f, Mathf.SmoothStep(0f, 0.18f, edge));
-                        float k = (0.82f + grain * 0.36f) * vignetteK;
-                        pixels[y * size + x] = new Color(baseColor.r * k, baseColor.g * k, baseColor.b * k, 0.97f);
+                        float k = (0.88f + grain * 0.24f) * vignetteK;
+                        pixels[y * size + x] = new Color(baseColor.r * k, baseColor.g * k, baseColor.b * k, 0.94f);
                     }
                 }
                 leather.SetPixels(pixels);
@@ -142,27 +142,27 @@ namespace Imagine.UI
 
         /// <summary>L'or massif du bouton principal : reflet clair en haut, or profond en bas.</summary>
         public static Texture2D Gold => gold != null ? gold : gold = Vertical(
-            (0f, Hex("#fff2b0")), (0.18f, Hex("#ffe27a")), (0.5f, Hex("#f2c040")), (0.82f, Hex("#c9921f")), (1f, Hex("#8a6214")));
+            (0f, Hex("#c3955a")), (0.18f, Hex("#9c6f38")), (0.5f, Hex("#7c5428")), (0.82f, Hex("#5a3b1b")), (1f, Hex("#3b2611")));
 
         public static Texture2D GoldHover => goldHover != null ? goldHover : goldHover = Vertical(
-            (0f, Hex("#fffbe0")), (0.2f, Hex("#fff0a0")), (0.5f, Hex("#ffd75a")), (0.85f, Hex("#dca52a")), (1f, Hex("#9c7018")));
+            (0f, Hex("#dcae6c")), (0.2f, Hex("#b4844a")), (0.5f, Hex("#926434")), (0.85f, Hex("#694622")), (1f, Hex("#462d14")));
 
         /// <summary>Le cuir sombre des panneaux.</summary>
         public static Texture2D Panel => panel != null ? panel : panel = Vertical(
-            (0f, Hex("#2a241c")), (0.45f, Hex("#1f1a14")), (1f, Hex("#141110")));
+            (0f, Hex("#221e19")), (0.45f, Hex("#181512")), (1f, Hex("#0f0d0b")));
 
         public static Texture2D Button => button != null ? button : button = Vertical(
-            (0f, Hex("#3a3127")), (0.5f, Hex("#28221a")), (1f, Hex("#1b1712")));
+            (0f, Hex("#2c2620")), (0.5f, Hex("#1f1b16")), (1f, Hex("#15120f")));
 
         public static Texture2D ButtonHover => buttonHover != null ? buttonHover : buttonHover = Vertical(
-            (0f, Hex("#4d4132")), (0.5f, Hex("#352c21")), (1f, Hex("#231d16")));
+            (0f, Hex("#3e3326")), (0.5f, Hex("#2b231a")), (1f, Hex("#1c1712")));
 
         public static Texture2D ButtonPressed => buttonPressed != null ? buttonPressed : buttonPressed = Vertical(
             (0f, Hex("#17130f")), (1f, Hex("#2a231b")));
 
         /// <summary>La ligne sélectionnée d'une liste : un voile d'or qui s'éteint vers la droite.</summary>
         public static Texture2D Selected => selected != null ? selected : selected = Horizontal(
-            (0f, WithAlpha(Hex("#ffd54a"), 0.34f)), (0.6f, WithAlpha(Hex("#ffd54a"), 0.12f)), (1f, WithAlpha(Hex("#ffd54a"), 0.02f)));
+            (0f, WithAlpha(Hex("#c8914a"), 0.42f)), (0.6f, WithAlpha(Hex("#c8914a"), 0.16f)), (1f, WithAlpha(Hex("#c8914a"), 0.03f)));
 
         /// <summary>Ombre à gauche de l'écran (menu principal posé sur le monde).</summary>
         public static Texture2D ShadeLeft => shadeLeft != null ? shadeLeft : shadeLeft = Horizontal(

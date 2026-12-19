@@ -57,7 +57,12 @@ namespace Imagine
         {
             if (UIState.MenuOpen) return;
 
-            if (Input.GetKeyDown(toggleKey)) SetBuilding(!IsBuilding);
+            if (Input.GetKeyDown(toggleKey))
+            {
+                // B : le catalogue « Construction » (UI Toolkit) ; on y choisit, puis on place. B en plaçant : on arrête.
+                if (!IsBuilding && UI.ImagineUI.Instance != null) UI.ImagineUI.Instance.OpenBuild();
+                else SetBuilding(!IsBuilding);
+            }
             if (!IsBuilding) return;
 
             for (int i = 0; i < buildings.Count && i < 9; i++)

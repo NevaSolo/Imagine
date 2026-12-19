@@ -116,9 +116,13 @@ namespace Imagine.UI
     {
         public VisualElement Content { get; }
 
+        private readonly bool skinned;
+
         public OrnatePanel()
         {
-            ImagineTheme.Background(this, ImagineTheme.Leather);
+            // Une image « panel » dans le skin remplace le cuir et le cadre dessinés.
+            skinned = UISkin.Apply(this, "panel");
+            if (!skinned) ImagineTheme.Background(this, ImagineTheme.Leather);
             ImagineTheme.Padding(this, 28f, 34f);
             style.flexDirection = FlexDirection.Column;
             // Une ombre douce autour : un cadre noir translucide, juste derrière.
@@ -132,7 +136,7 @@ namespace Imagine.UI
         private void Draw(MeshGenerationContext mgc)
         {
             float w = resolvedStyle.width, h = resolvedStyle.height;
-            if (float.IsNaN(w) || w < 20f) return;
+            if (skinned || float.IsNaN(w) || w < 20f) return;
             var p = mgc.painter2D;
             p.lineJoin = LineJoin.Miter;
             var outer = new Rect(0f, 0f, w, h);
@@ -167,6 +171,8 @@ namespace Imagine.UI
     /// <summary>Le cartouche doré des titres (« Options », « Menu pause ») : un bandeau à pointes, losanges aux bouts.</summary>
     public class TitleBanner : VisualElement
     {
+        private readonly bool skinned;
+
         public TitleBanner(string text, float fontSize = 26f)
         {
             style.alignSelf = Align.Center;
@@ -179,6 +185,7 @@ namespace Imagine.UI
             var label = ImagineTheme.TitleLabel(text, fontSize, ImagineTheme.OrPale, 4f);
             ImagineTheme.TextShadow(label, 4f, 0.7f);
             Add(label);
+            skinned = UISkin.Apply(this, "banner");
             generateVisualContent += Draw;
             Ornament.RepaintOnResize(this);
         }
@@ -186,7 +193,7 @@ namespace Imagine.UI
         private void Draw(MeshGenerationContext mgc)
         {
             float w = resolvedStyle.width, h = resolvedStyle.height;
-            if (float.IsNaN(w) || w < 20f) return;
+            if (skinned || float.IsNaN(w) || w < 20f) return;
             var p = mgc.painter2D;
             p.lineJoin = LineJoin.Miter;
             float tip = h * 0.5f, mid = h * 0.5f;
@@ -268,14 +275,20 @@ namespace Imagine.UI
             style.height = diamondSize * 2f + 4f;
             style.alignSelf = Align.Center;
             pickingMode = PickingMode.Ignore;
+            // Une image « separator » : sa hauteur, à l'échelle du skin (au moins celle du dessin).
+            skinned = UISkin.Apply(this, "separator");
+            if (skinned && UISkin.TryGet("separator", out var e))
+                style.height = Mathf.Max(diamondSize * 2f + 4f, e.texture.height * e.scale);
             generateVisualContent += Draw;
             Ornament.RepaintOnResize(this);
         }
 
+        private readonly bool skinned;
+
         private void Draw(MeshGenerationContext mgc)
         {
             float w = resolvedStyle.width, h = resolvedStyle.height;
-            if (float.IsNaN(w)) return;
+            if (skinned || float.IsNaN(w)) return;
             var p = mgc.painter2D;
             float y = h * 0.5f;
             Ornament.Line(p, new Vector2(0f, y), new Vector2(w * 0.5f - diamond - 4f, y), ImagineTheme.OrAncien, 1.2f);
@@ -331,10 +344,11 @@ namespace Imagine.UI
                 label.style.fontSize = fontSize + 4f;
                 label.style.letterSpacing = 1.5f;
                 // Texte gravé dans l'or : un reflet clair juste en dessous.
-                label.style.textShadow = new TextShadow { offset = new Vector2(0f, 1.2f), blurRadius = 0f, color = new Color(1f, 0.97f, 0.8f, 0.55f) };
-                // Cormorant est fine : un contour de la même couleur épaissit les lettres pour qu'elles se lisent sur l'or.
-                label.style.unityTextOutlineWidth = 0.18f;
+                // Texte crème sur la plaque de bronze, légèrement ombré ; un contour fin épaissit la Cormorant.
+                label.style.textShadow = new TextShadow { offset = new Vector2(0f, 1.5f), blurRadius = 2f, color = new Color(0f, 0f, 0f, 0.7f) };
+                label.style.unityTextOutlineWidth = 0.08f;
                 label.style.unityTextOutlineColor = ImagineTheme.OnBlason;
+                label.style.letterSpacing = 0.5f;
             }
             else ImagineTheme.TextShadow(label, 2f, 0.8f);
             Add(label);
@@ -368,10 +382,20 @@ namespace Imagine.UI
             onClick?.Invoke();
         }
 
+        private bool skinned;
+
         private void Refresh()
         {
             bool lit = hover || focused;
-            if (kind == Kind.Primary)
+            // Le skin : button[_primary][_hover|_pressed] ; une variante absente reprend l'image de base.
+            string baseKey = kind == Kind.Primary ? "button_primary" : "button";
+            string key = baseKey + (pressed ? "_pressed" : lit ? "_hover" : "");
+            skinned = UISkin.Apply(this, key, pressed && UISkin.Has(baseKey + "_hover") ? baseKey + "_hover" : baseKey);
+            if (skinned)
+            {
+                label.style.color = kind == Kind.Primary ? ImagineTheme.OnBlason : lit ? ImagineTheme.Or : ImagineTheme.Encre;
+            }
+            else if (kind == Kind.Primary)
             {
                 ImagineTheme.Background(this, pressed ? ImagineTheme.Gold : lit ? ImagineTheme.GoldHover : ImagineTheme.Gold);
                 label.style.color = ImagineTheme.OnBlason;
@@ -392,6 +416,12 @@ namespace Imagine.UI
             var p = mgc.painter2D;
             bool lit = hover || focused;
             var all = new Rect(0f, 0f, w, h);
+            if (skinned)
+            {
+                // Habillé par une image : seul le contour de focus (clavier, manette) reste dessiné.
+                if (focused) Ornament.Rect(p, new Rect(-3f, -3f, w + 6f, h + 6f), ImagineTheme.Or, 2f);
+                return;
+            }
             if (!pressed) Ornament.Shadow(p, all, 10f, 0.75f, 3f); // le bouton dépasse ; enfoncé, il touche le fond
             if (kind == Kind.Primary)
             {
@@ -709,7 +739,9 @@ namespace Imagine.UI
         private readonly Action<int> onSelect;
         public int Selected { get; private set; } = -1;
 
-        public VerticalTabs(IList<string> names, Action<int> onSelect)
+        /// <param name="selectOnFocus">true : l'onglet s'ouvre dès qu'il reçoit le focus (flèches) ;
+        /// false : seulement au clic ou avec Entrée (écrans des métiers : le focus qui passe ne change pas le contenu).</param>
+        public VerticalTabs(IList<string> names, Action<int> onSelect, bool selectOnFocus = true)
         {
             this.onSelect = onSelect;
             style.width = 240f;
@@ -727,11 +759,12 @@ namespace Imagine.UI
                 tab.Add(label);
                 tab.AddManipulator(new Clickable(() => Select(index)));
                 tab.RegisterCallback<NavigationSubmitEvent>(_ => Select(index));
-                tab.RegisterCallback<FocusInEvent>(_ => Select(index));
+                if (selectOnFocus) tab.RegisterCallback<FocusInEvent>(_ => Select(index));
                 tab.generateVisualContent += mgc => DrawTab(mgc, tab, index);
                 Ornament.RepaintOnResize(tab);
-                tab.RegisterCallback<PointerEnterEvent>(_ => { if (Selected != index) label.style.color = ImagineTheme.Encre; });
-                tab.RegisterCallback<PointerLeaveEvent>(_ => { if (Selected != index) label.style.color = ImagineTheme.EncreDouce; });
+                tab.RegisterCallback<PointerEnterEvent>(_ => { if (Selected != index) { label.style.color = ImagineTheme.Encre; UISkin.ApplyBox(tab, "tab_hover", "tab"); } });
+                tab.RegisterCallback<PointerLeaveEvent>(_ => { if (Selected != index) { label.style.color = ImagineTheme.EncreDouce; UISkin.ApplyBox(tab, "tab"); } });
+                UISkin.ApplyBox(tab, "tab");
                 tabs.Add(tab);
                 labels.Add(label);
                 Add(tab);
@@ -745,8 +778,12 @@ namespace Imagine.UI
             for (int i = 0; i < tabs.Count; i++)
             {
                 bool on = i == index;
-                ImagineTheme.Background(tabs[i], on ? ImagineTheme.Gold : null);
-                ImagineTheme.Border(tabs[i], 1f, on ? ImagineTheme.OrProfond : ImagineTheme.WithAlpha(ImagineTheme.Trait, 0f));
+                // Le skin (onglet doré / sombre de la maquette), sinon l'or massif dessiné.
+                if (!UISkin.ApplyBox(tabs[i], on ? "tab_selected" : "tab"))
+                {
+                    ImagineTheme.Background(tabs[i], on ? ImagineTheme.Gold : null);
+                    ImagineTheme.Border(tabs[i], 1f, on ? ImagineTheme.OrProfond : ImagineTheme.WithAlpha(ImagineTheme.Trait, 0f));
+                }
                 labels[i].style.color = on ? ImagineTheme.OnBlason : ImagineTheme.EncreDouce;
                 tabs[i].MarkDirtyRepaint();
             }
@@ -755,11 +792,17 @@ namespace Imagine.UI
 
         public VisualElement Tab(int index) => tabs[index];
 
+        /// <summary>Change le texte d'un onglet (« Mes commandes (2 prêtes) »).</summary>
+        public void SetLabel(int index, string text)
+        {
+            if (index >= 0 && index < labels.Count && labels[index].text != text) labels[index].text = text;
+        }
+
         /// <summary>L'onglet actif est un lingot d'or en relief ; les autres, un simple filet en bas.</summary>
         private void DrawTab(MeshGenerationContext mgc, VisualElement tab, int index)
         {
             float w = tab.resolvedStyle.width, h = tab.resolvedStyle.height;
-            if (float.IsNaN(w) || w < 10f) return;
+            if (float.IsNaN(w) || w < 10f || UISkin.Has("tab")) return;
             var p = mgc.painter2D;
             if (index == Selected)
             {

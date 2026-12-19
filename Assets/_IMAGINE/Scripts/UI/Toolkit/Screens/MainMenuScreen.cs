@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace Imagine.UI
 {
     /// <summary>
-    /// LE MENU PRINCIPAL : le logo IMAGINE, la devise, et Jouer / Personnaliser / Charger / Options / Quitter.
+    /// LE MENU PRINCIPAL (maquette docs/pdf) : à gauche, le logo IMAGINE, la devise, et Nouvelle partie ou Continuer / Personnaliser / Charger / Paramètres / Crédits / Quitter.
     ///
     /// Fond : l'image Resources/UI/Backgrounds/MenuPrincipal (si elle existe), sinon le monde lui-même,
     /// assombri sur les bords (le joueur, de dos, regarde la vallée).
@@ -20,7 +20,7 @@ namespace Imagine.UI
 
         protected override void Build()
         {
-            // ---- Le fond
+            // ---- Le fond : l'illustration (Resources/UI/Backgrounds/MenuPrincipal), sinon le monde
             var background = new VisualElement { pickingMode = PickingMode.Ignore };
             ImagineTheme.Fill(background);
             Texture2D image = ImagineTheme.OptionalImage(BackgroundImage);
@@ -29,44 +29,40 @@ namespace Imagine.UI
                 ImagineTheme.Background(background, image);
                 background.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
             }
-            else background.style.backgroundColor = new Color(0.02f, 0.015f, 0.01f, 0.25f); // le monde, un peu assombri
+            else background.style.backgroundColor = new Color(0.02f, 0.015f, 0.01f, 0.25f);
             Root.Add(background);
-            Root.Add(Overlay(ImagineTheme.ShadeBottom));
+            Root.Add(Overlay(ImagineTheme.ShadeLeft));   // la colonne de gauche reste lisible
             Root.Add(Overlay(ImagineTheme.Vignette));
 
-            // ---- Le logo et la devise
+            // ---- La colonne de gauche (maquette : logo, devise, boutons empilés)
             var column = new VisualElement { pickingMode = PickingMode.Ignore };
-            ImagineTheme.Fill(column);
+            column.style.position = Position.Absolute;
+            column.style.left = 90f;
+            column.style.top = 40f;
+            column.style.width = 560f;
             column.style.alignItems = Align.Center;
-            column.style.paddingTop = 96f;
             Root.Add(column);
 
-            var logo = ImagineTheme.TitleLabel("Imagine", 148f, ImagineTheme.OrPale, 22f);
-            ImagineTheme.TextShadow(logo, 14f, 0.9f);
-            column.Add(logo);
-            var line = new OrnamentLine(600f, 9f);
-            line.style.marginTop = -6f;
+            // Le logo peint de la maquette (étoile, lettres, devise), s'il est dans le skin ; sinon le logo dessiné.
+            if (UISkin.TryGet("logo", out var logoImage))
+            {
+                var painted = new VisualElement { pickingMode = PickingMode.Ignore };
+                painted.style.width = 540f;
+                painted.style.height = 540f * logoImage.texture.height / logoImage.texture.width;
+                UISkin.ApplyImage(painted, "logo");
+                column.Add(painted);
+            }
+            else BuildDrawnLogo(column);
+
+            var line = new OrnamentLine(420f, 7f);
+            line.style.marginTop = 6f;
             column.Add(line);
-            var motto = ImagineTheme.TextLabel("Tout commence avec rien. Le reste, tu le bâtis.", 32f, ImagineTheme.Encre, ImagineTheme.TitleFont);
-            motto.style.unityTextAlign = TextAnchor.MiddleCenter;
-            motto.style.marginTop = 8f;
-            ImagineTheme.TextShadow(motto, 8f, 0.9f);
-            column.Add(motto);
 
-            // ---- Les boutons
             var buttons = new VisualElement();
-            buttons.style.width = 430f;
-            buttons.style.marginTop = 64f;
+            buttons.style.width = 360f;
+            buttons.style.marginTop = 30f;
             column.Add(buttons);
-
-            var play = new ImagineButton("Jouer", Play, ImagineButton.Kind.Primary, 66f, 28f);
-            buttons.Add(play);
-            buttons.Add(new ImagineButton("Personnaliser", Customize, ImagineButton.Kind.Secondary, 56f));
-            load = new ImagineButton("Charger", LoadGame, ImagineButton.Kind.Secondary, 56f);
-            buttons.Add(load);
-            buttons.Add(new ImagineButton("Options", () => UI.Push(new OptionsScreen()), ImagineButton.Kind.Secondary, 56f));
-            buttons.Add(new ImagineButton("Quitter", Quit, ImagineButton.Kind.Secondary, 56f));
-            FirstFocus = play;
+            BuildButtons(buttons);
 
             // ---- Pied de page
             var footer = ImagineTheme.TextLabel("Souris, ou flèches + Entrée · Version de test", 15f, ImagineTheme.EncreDouce);
@@ -75,6 +71,39 @@ namespace Imagine.UI
             footer.style.bottom = 20f;
             ImagineTheme.TextShadow(footer, 4f, 0.8f);
             Root.Add(footer);
+        }
+
+        /// <summary>Le logo dessiné (sans skin) : l'étoile-boussole, « IMAGINE », la devise.</summary>
+        private static void BuildDrawnLogo(VisualElement column)
+        {
+            column.Add(new CompassStar(96f));
+            var logo = ImagineTheme.TitleLabel("IMAGINE", 112f, ImagineTheme.OrPale, 6f);
+            logo.style.marginTop = -52f;
+            logo.style.whiteSpace = WhiteSpace.NoWrap;
+            logo.style.unityTextAlign = TextAnchor.MiddleCenter;
+            logo.style.unityTextOutlineWidth = 0.12f;
+            logo.style.unityTextOutlineColor = ImagineTheme.OrProfond;
+            ImagineTheme.TextShadow(logo, 14f, 0.95f);
+            column.Add(logo);
+            var motto = ImagineTheme.TextLabel("Survivre · Apprendre · Laisser sa légende", 30f, ImagineTheme.Encre, ImagineTheme.TitleFont);
+            motto.style.unityTextAlign = TextAnchor.MiddleCenter;
+            motto.style.marginTop = -10f;
+            ImagineTheme.TextShadow(motto, 8f, 0.95f);
+            column.Add(motto);
+        }
+
+        private void BuildButtons(VisualElement buttons)
+        {
+            bool hasCharacter = ProfileStore.Exists;
+            var play = new ImagineButton(hasCharacter ? "Continuer" : "Nouvelle partie", Play, ImagineButton.Kind.Primary, 58f, 27f);
+            buttons.Add(play);
+            if (hasCharacter) buttons.Add(new ImagineButton("Personnaliser", Customize, ImagineButton.Kind.Secondary, 48f));
+            load = new ImagineButton("Charger", LoadGame, ImagineButton.Kind.Secondary, 48f);
+            buttons.Add(load);
+            buttons.Add(new ImagineButton("Paramètres", () => UI.Push(new OptionsScreen()), ImagineButton.Kind.Secondary, 48f));
+            buttons.Add(new ImagineButton("Crédits", () => UI.Push(new CreditsScreen()), ImagineButton.Kind.Secondary, 48f));
+            buttons.Add(new ImagineButton("Quitter", Quit, ImagineButton.Kind.Secondary, 48f));
+            FirstFocus = play;
         }
 
         public override void OnShow()
@@ -125,6 +154,78 @@ namespace Imagine.UI
 #else
             Application.Quit();
 #endif
+        }
+    }
+
+    /// <summary>L'étoile-boussole au-dessus du logo (maquette) : quatre branches, un anneau, en bronze.</summary>
+    public class CompassStar : VisualElement
+    {
+        public CompassStar(float size)
+        {
+            style.width = size;
+            style.height = size;
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Draw;
+        }
+
+        private void Draw(MeshGenerationContext mgc)
+        {
+            float w = resolvedStyle.width;
+            if (float.IsNaN(w)) return;
+            var p = mgc.painter2D;
+            var c = new Vector2(w * 0.5f, w * 0.5f);
+            float r = w * 0.5f;
+            p.strokeColor = ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.9f);
+            p.lineWidth = 1.5f;
+            p.BeginPath(); p.Arc(c, r * 0.42f, Angle.Degrees(0f), Angle.Degrees(360f)); p.Stroke();
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                float len = i % 2 == 0 ? r : r * 0.5f;
+                float half = i % 2 == 0 ? r * 0.09f : r * 0.06f;
+                var dir = new Vector2(Mathf.Sin(a), -Mathf.Cos(a));
+                var side = new Vector2(dir.y, -dir.x);
+                p.fillColor = i % 2 == 0 ? ImagineTheme.OrPale : ImagineTheme.OrAncien;
+                p.BeginPath();
+                p.MoveTo(c + dir * len);
+                p.LineTo(c + side * half);
+                p.LineTo(c - side * half);
+                p.ClosePath();
+                p.Fill();
+            }
+        }
+    }
+
+    /// <summary>Les crédits : qui a fait quoi, et les licences des ressources gratuites.</summary>
+    public class CreditsScreen : UIScreen
+    {
+        protected override void Build()
+        {
+            Root.style.alignItems = Align.Center;
+            Root.style.justifyContent = Justify.Center;
+            Root.style.backgroundColor = new Color(0f, 0f, 0f, 0.55f);
+            var panel = new OrnatePanel();
+            panel.style.width = 820f;
+            Root.Add(panel);
+            panel.Content.Add(new TitleBanner("Crédits"));
+            void Line(string title, string text)
+            {
+                var t = ImagineTheme.TextLabel(title, 22f, ImagineTheme.Or, ImagineTheme.TitleFont);
+                t.style.marginTop = 10f;
+                panel.Content.Add(t);
+                panel.Content.Add(ImagineTheme.TextLabel(text, 18f, ImagineTheme.Encre));
+            }
+            Line("IMAGINE", "Un jeu de NevaSolo.");
+            Line("Décor", "Book of the Dead : Environment (Unity Technologies) — terrain et arbres.");
+            Line("Personnages", "Mixamo (Adobe) — modèles humanoïdes.");
+            Line("Animaux, bêtes et village", "Quaternius — packs gratuits CC0 (Farm Animals, Enemies, Medieval Village MegaKit).");
+            Line("Polices", "Cormorant Garamond et Alegreya Sans — licence SIL Open Font.");
+            var back = new ImagineButton("Retour", () => UI.Pop(), ImagineButton.Kind.Primary, 54f);
+            back.style.width = 260f;
+            back.style.alignSelf = Align.Center;
+            back.style.marginTop = 24f;
+            panel.Content.Add(back);
+            FirstFocus = back;
         }
     }
 }

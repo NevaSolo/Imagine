@@ -1,0 +1,19 @@
+Skin d'interface IMAGINE : des images PNG découpées en 9 parties (9-slice) à la place des cadres dessinés.
+
+Noms reconnus (une image absente garde le dessin actuel ; une variante absente reprend l'image de base) :
+  panel                  grand panneau (menus, inventaire, boutiques...)
+  banner                 cartouche de titre (« Options », « Inventaire »...)
+  separator              filet orné entre deux blocs (découpé à gauche et à droite)
+  button                 bouton secondaire   + button_hover, button_pressed
+  button_primary         bouton principal    + button_primary_hover, button_primary_pressed
+  slot                   case d'objet        + slot_hover, slot_selected
+
+Marges de découpe dans le nom, après « @ » (en pixels de l'image) :
+  panel@48.png           48 px de chaque côté
+  banner@60x20.png       60 à gauche et à droite, 20 en haut et en bas
+  slot@12,14,12,10.png   gauche, haut, droite, bas
+  panel@96s0.5.png       « s » : échelle des bords (image peinte en grand, bords affichés à moitié)
+Sans « @ » : un tiers du plus petit côté.
+
+Le centre de l'image est étiré : y mettre une matière unie (cuir, charbon), pas de motif.
+En jeu : Ctrl+F12 recharge ce dossier (rouvrir l'écran pour voir le changement).

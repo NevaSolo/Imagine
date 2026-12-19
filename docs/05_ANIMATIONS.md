@@ -3,6 +3,83 @@
 Le jeu **annonce** déjà chaque action (ramasser, manger, couper un arbre, mourir…).
 Il suffit maintenant d'ajouter les animations. **Aucun code de gameplay ne sera à modifier.**
 
+## 0. Les clips Mixamo branchés (déc. 2026)
+
+Les FBX d'animation Mixamo (*FBX for Unity*) se rangent dans `Assets/_IMAGINE/Art/Characters/Mixamo/Animations/`
+(dossier non versionné : licence Mixamo). Puis menu **IMAGINE > 7. Relier les animations Mixamo** :
+
+- règle l'import de chaque FBX (rig Humanoid, un clip nommé comme le fichier, boucle pour le repos / la marche / la course / la chute,
+  pas de déplacement du corps par le clip : c'est le jeu qui déplace les personnages) ;
+- fabrique `ImagineHumanoid.controller` et le relie à `CharacterModelLibrary.controller`.
+
+53 clips sont branchés (priorités 1, 2, 3 et le pack « épée et bouclier » complet). « Une au hasard » = paramètre `Variant` (0..11) tiré à chaque action.
+
+**Couche de base (corps entier)**
+
+| État | Clip | Quand |
+|---|---|---|
+| Repos | Breathing Idle | `Speed` < 0,15 |
+| Démarrage | Start Walking | on se met en marche depuis l'arrêt (vers la marche à 45 % du clip) |
+| Déplacement | Walking (1,5 m/s) ↔ Running (5,5 m/s), joués plus ou moins vite (`MoveRate`) | `Speed` |
+| Garde / Déplacement armé | Sword And Shield Idle / Run / Run 2 | `Armed` (épée, dague, massue ; monstre avec arme en main) |
+| Saut, Chute, Réception | Jump, Falling Idle, Falling To Landing | trigger `Jump` ; `Grounded` (lissé : 0,2 s en l'air avant de « tomber ») |
+| Ramasser | Picking Up | `Pickup`, `FetchWater` |
+| Prendre | Picking Up Object | `Stock`, `Serve`, `CollectEggs` |
+| Soulever | Lifting Object | `LoadCart`, `UnloadCart`, `CarryLoad`, `OpenStall`, `CloseStall`, `HarnessAnimal` |
+| Cueillir | Pick Fruit | `Harvest`, `Gather` |
+| Boire | Drinking | `Drink`, `Eat`, `Heal` |
+| À genoux | Kneeling | `Cook`, `OpenChest`, `Offering`, `Craft`, `LightForge`, `CoverFire`, `Quench`, `Treat`, `SetTrap`, `Skin`, `Sow`, `Milk`, `Wash` |
+| Regarder autour | Looking Around | `Worry`, `Inspect`, `Track` |
+| Terreur | Terrified | `Flee` (coupé dès qu'on court) |
+| Assis 1 / 2 (boucle) | Sitting Idle / Sitting Drinking, un au hasard | `Sit` ; on se relève en repartant (`Speed` > 0,25) |
+| Sommeil (boucle) | Sleeping Idle | `Sleep` ; `WakeUp` → Relevé, ou reprise de la marche |
+| Mort 1 / 2 / 3 | Falling Back Death / Sword And Shield Death / Death 2 | `Dead`, une au hasard |
+| Relevé | Standing Up | `Dead` repasse à faux (réapparition, chargement), ou réveil |
+
+Les actions du corps entier ne partent qu'au sol, et s'interrompent si le personnage se remet à courir.
+
+**Couche « Haut du corps »** (masque : buste, bras, tête ; les jambes gardent la marche)
+
+| Groupe | Clips (un au hasard) | Quand |
+|---|---|---|
+| Coup reçu / Parade | 3 × Standing React Large / Sword And Shield Block 1-2 | `Hurt`, sans arme / armé |
+| Poing | Punching, Hook, Hook Punch | `Attack`, mains vides |
+| Geste d'outil | Sword And Shield Slash 1-3 | `ChopTree`, `Mine`, `Build`, `CraftWorkbench`, `Smith`, `Hammer` |
+| Attaque | Sword And Shield Attack 1-4 + Slash 1-3 | `Attack`, avec n'importe quoi en main (arme, outil) ; monstre armé |
+| Dégainer / Rengainer | Draw Sword / Sheath Sword | `Equip` / `Unequip` |
+| Parler | Talking, Talking 2, Talking 3 | `Talk`, `Trade`, `TellStory` |
+| Interpeller | Standing Arguing | `CallOut`, `Announce`, `CallForHelp` |
+| Saluer | Waving | `Greet`, `Wave`, `Cheer` |
+| Montrer | Pointing | `Point` |
+
+**À l'arrêt** (`Speed` < 0,5), les coups reçus, la parade, les poings, les attaques et les gestes d'outil se jouent sur
+**tout le corps** (couche de base) : les pieds suivent les pas du clip. En marchant ou en courant, seulement sur le haut du corps.
+
+Saut : seulement le clip « Jump », joué en entier (sa phase en l'air, ~0,7 s, colle au saut du jeu : 1,2 m, gravité 20),
+puis course ou repos. « Falling Idle » / « Falling To Landing » ne servent qu'aux vraies chutes (falaise). Dès le trigger `Jump`,
+`Grounded` passe à faux sans attendre le délai de 0,2 s.
+
+Ramasser : « Picking Up » (9,5 s) est joué à partir de 15 %, 3,5 fois plus vite : la main au sol en 0,3 s, debout en 0,9 s.
+
+Frappes : le pas en avant des clips d'attaque (jusqu'à 3,6 m) est rendu au joueur à 45 % par `StrikeRootMotion`
+(états tagués `Strike` ; les poings, tagués `Punch`, avancent de 0,35 m), à travers le CharacterController.
+
+**Garde (clic droit maintenu, arme ou outil en main)** : `PlayerCombat.IsGuarding` → paramètre `Guarding`. Le joueur fait face
+à la caméra, avance à 60 % de la marche, sans sprint ; 70 % des coups venus de devant (± 75°) sont arrêtés, 5 d'endurance par coup paré.
+
+| État | Clips | Quand |
+|---|---|---|
+| En garde (2D, `MoveX` / `MoveZ` : vitesse vue du personnage) | Block Idle, Strafe (gauche), Strafe 2 (droite), Walking (avant, et à l'envers pour reculer) | `Guarding` |
+| Bouclier levé (haut du corps) | Sword And Shield Block Idle | `Guarding` |
+| Pivot droite / gauche | Sword And Shield Turn / Turn 2 | à l'arrêt, arme en main ou en garde, `TurnRate` > 70 °/s (s'arrête sous 25 °/s) |
+
+Les gestes de conversation se jouent en marchant, mais s'arrêtent si le PNJ repart d'un bon pas (`Speed` > 2,5).
+
+Avec ce contrôleur, `ModelFactory` laisse le squelette Mixamo intact et active l'Animator ; `HumanoidAnimator` passe en
+**complément** : il n'ajoute que ce qui n'a pas encore de clip (le bras qui tient un objet, le coup d'outil, le coup de poing).
+Sans contrôleur (dossier vide), tout redevient comme avant : animation « à la main ». Ajouter un clip plus tard
+(attaque, récolte...) : le ranger dans le dossier, compléter `MixamoAnimationLinker`, relancer le menu 7.
+
 ## 1. Comment ça marche
 
 ```

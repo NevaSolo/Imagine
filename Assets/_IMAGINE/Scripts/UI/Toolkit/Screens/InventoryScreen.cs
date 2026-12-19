@@ -215,6 +215,7 @@ namespace Imagine.UI
             detailBox.style.flexGrow = 1;
             detailBox.style.backgroundColor = new Color(0.07f, 0.06f, 0.05f, 0.7f);
             ImagineTheme.Border(detailBox, 1f, ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.45f));
+            UISkin.ApplyBox(detailBox, "inset");
             ImagineTheme.Padding(detailBox, ImagineTheme.Espace3, 20f);
             column.Add(detailBox);
 
@@ -349,8 +350,11 @@ namespace Imagine.UI
             for (int i = 0; i < filterTabs.Count; i++)
             {
                 bool on = i == index;
-                ImagineTheme.Background(filterTabs[i], on ? ImagineTheme.Gold : ImagineTheme.Button);
-                ImagineTheme.Border(filterTabs[i], 1f, on ? ImagineTheme.OrProfond : ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.5f));
+                if (!UISkin.ApplyBox(filterTabs[i], on ? "tab_selected" : "tab"))
+                {
+                    ImagineTheme.Background(filterTabs[i], on ? ImagineTheme.Gold : ImagineTheme.Button);
+                    ImagineTheme.Border(filterTabs[i], 1f, on ? ImagineTheme.OrProfond : ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.5f));
+                }
                 filterLabels[i].style.color = on ? ImagineTheme.OnBlason : ImagineTheme.EncreDouce;
             }
             Refresh();

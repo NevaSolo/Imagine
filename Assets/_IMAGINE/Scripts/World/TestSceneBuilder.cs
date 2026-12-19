@@ -81,12 +81,31 @@ namespace Imagine
 
             // Objets uniques restés au sol lors d'une partie précédente : ils reviennent à leur place.
             WorldState.RespawnGroundItems();
+            RegisterLandmarks();
 
             MessageLog.Add("Bienvenue dans IMAGINE ! Vous n'avez rien... pour l'instant.", new Color(1f, 0.9f, 0.6f));
             MessageLog.Add("1) Ramassez du bois et des pierres au sol avec [E].");
             MessageLog.Add("2) Ouvrez la fabrication [C] : fabriquez une hache et une pioche.");
             MessageLog.Add("3) Surveillez faim et soif : baies, viande cuite au feu, eau du puits.");
             MessageLog.Add("4) Forêt à l'est, carrière au nord-ouest. Ruines au nord : TRÈS dangereuses (surtout la nuit).");
+        }
+
+        /// <summary>Les lieux de la carte du monde (M) et de la mini-carte : village, métiers, repaires dangereux.</summary>
+        private static void RegisterLandmarks()
+        {
+            UI.WorldMap.Register("Village", VillageCenter, UI.WorldMap.Kind.Village);
+            UI.WorldMap.Register("Forge", VillageForge, UI.WorldMap.Kind.Place);
+            UI.WorldMap.Register("Auberge", VillageInn, UI.WorldMap.Kind.Place);
+            UI.WorldMap.Register("Herboriste", HerbalistHouse, UI.WorldMap.Kind.Place);
+            UI.WorldMap.Register("Camp des chasseurs", HuntersCamp, UI.WorldMap.Kind.Place);
+            UI.WorldMap.Register("Maison de l'Ancien", ElderHouse, UI.WorldMap.Kind.Place);
+            UI.WorldMap.Register("Arène des duels", DuelCircle, UI.WorldMap.Kind.Place);
+            UI.WorldMap.Register("Forêt", ForestCenter, UI.WorldMap.Kind.Place);
+            UI.WorldMap.Register("Carrière", QuarryCenter, UI.WorldMap.Kind.Place);
+            UI.WorldMap.Register("Ruines", RuinsCenter, UI.WorldMap.Kind.Dungeon);
+            UI.WorldMap.Register("Tanière de l'ours", BearDen, UI.WorldMap.Kind.Danger);
+            UI.WorldMap.Register("Grotte aux araignées", SpiderCave, UI.WorldMap.Kind.Danger);
+            UI.WorldMap.Register("Camp gobelin", GoblinCampPos, UI.WorldMap.Kind.Danger);
         }
 
         // ------------------------------------------------------------------ Environnement

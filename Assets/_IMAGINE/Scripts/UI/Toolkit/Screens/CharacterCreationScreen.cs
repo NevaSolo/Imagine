@@ -201,7 +201,7 @@ namespace Imagine.UI
             bool first = !creator.CanGoBack;
             backButton.style.visibility = first && !creator.Editing ? Visibility.Hidden : Visibility.Visible;
             backButton.Text = first && creator.Editing ? "Annuler" : "Retour";
-            nextButton.Text = creator.CurrentStep == CharacterCreator.Step.Look ? (creator.Editing ? "Enregistrer" : "Entrer dans le monde") : "Suivant";
+            nextButton.Text = creator.CurrentStep == CharacterCreator.Step.Look ? "Valider" : "Suivant";
             nextButton.SetAvailable(creator.CanGoNext);
             string name = creator.NameInput.Trim();
             summary.text = creator.Race == null ? "" :
@@ -277,44 +277,9 @@ namespace Imagine.UI
         {
             RaceData race = creator.Race;
             var c = left.Content;
-            c.Add(Section("Ta race"));
-            string family = RaceCatalog.FamilyOf(race);
-            VisualElement firstRow = null;
-            foreach (var f in RaceCatalog.FamilyOrder)
-            {
-                var members = RaceCatalog.InFamily(f);
-                if (members.Count == 0) continue;
-                RaceData shown = f == family ? race : members[0];
-                var row = new RaceRow(shown, f == "Feral" ? "Feral" : shown.displayName, shown.instinctName, f == family);
-                string fam = f;
-                row.Picked = () => creator.SelectFamily(fam);
-                c.Add(row);
-                if (f == family) firstRow = row;
-                else if (firstRow == null) firstRow = row;
-            }
-            FirstFocus = firstRow;
-
-            // Les Ferals choisissent leur animal totem.
-            var totems = RaceCatalog.InFamily(family);
-            if (totems.Count > 1)
-            {
-                c.Add(Text("Animal totem", 17f, ImagineTheme.OrAncien, ImagineTheme.TextMediumFont));
-                var chips = new VisualElement();
-                chips.style.flexDirection = FlexDirection.Row;
-                chips.style.flexWrap = Wrap.Wrap;
-                chips.style.marginTop = 6f;
-                foreach (var t in totems)
-                {
-                    RaceData totem = t;
-                    var chip = new ImagineButton(t.displayName, () => creator.SelectRace(totem),
-                                                 t == race ? ImagineButton.Kind.Primary : ImagineButton.Kind.Secondary, 40f, 17f);
-                    chip.style.minWidth = 100f;
-                    chip.style.marginRight = 8f;
-                    ImagineTheme.Padding(chip, 0f, 18f);
-                    chips.Add(chip);
-                }
-                c.Add(chips);
-            }
+            c.Add(Section("Choisissez votre race :"));
+            // Les neuf races en grille de portraits (maquette) : les quatre totems des Ferals ont chacun leur case.
+            FirstFocus = RaceGrid(c, race);
 
             // La fiche, à droite.
             var r = right.Content;
@@ -342,81 +307,96 @@ namespace Imagine.UI
 
         private void BuildLook()
         {
+            // Maquette « Création du personnage » : la grille des races reste à gauche (on peut encore changer d'avis),
+            // le personnage au centre, et à droite le panneau « Personnalisation » ligne par ligne.
             RaceData race = creator.Race;
             CharacterAppearance look = creator.Look;
+
             var c = left.Content;
+            c.Add(Section("Choisissez votre race :"));
+            FirstFocus = RaceGrid(c, race);
 
-            c.Add(Section("Genre"));
-            var genders = new VisualElement();
-            genders.style.flexDirection = FlexDirection.Row;
-            genders.style.marginBottom = ImagineTheme.Espace3;
-            foreach (var (label, feminine) in new[] { ("Homme", false), ("Femme", true) })
-            {
-                bool f = feminine;
-                var b = new ImagineButton(label, () => creator.SetGender(f), look.feminine == feminine ? ImagineButton.Kind.Primary : ImagineButton.Kind.Secondary, 50f, 20f);
-                b.style.flexGrow = 1;
-                b.style.marginRight = feminine ? 0f : 10f;
-                genders.Add(b);
-                if (look.feminine == feminine) FirstFocus = b;
-            }
-            c.Add(genders);
-
-            c.Add(Section($"Modèles de départ — {race.FullName}"));
-            var grid = new VisualElement();
-            grid.style.flexDirection = FlexDirection.Row;
-            grid.style.flexWrap = Wrap.Wrap;
-            foreach (int i in creator.PresetsOfGender())
-            {
-                int index = i;
-                bool on = index == creator.PresetIndex;
-                var b = new ImagineButton(race.presets[i].presetName, () => creator.ApplyPreset(index),
-                                          on ? ImagineButton.Kind.Primary : ImagineButton.Kind.Secondary, 48f, 18f);
-                b.style.width = 232f;
-                b.style.minWidth = 232f;
-                b.style.marginRight = 10f;
-                ImagineTheme.Padding(b, 0f, 14f);
-                grid.Add(b);
-            }
-            c.Add(grid);
-            var basis = Text("", 15f, ImagineTheme.EncreDouce, ImagineTheme.TitleItalicFont);
-            c.Add(basis);
-            var undo = new ImagineButton("Annuler les retouches", () => creator.ApplyPreset(creator.PresetIndex), ImagineButton.Kind.Secondary, 44f, 18f);
-            undo.style.alignSelf = Align.FlexStart;
-            undo.style.marginTop = ImagineTheme.Espace2;
-            c.Add(undo);
-            void RefreshBasis()
-            {
-                basis.text = $"Basé sur : {race.presets[creator.PresetIndex].presetName}{(creator.Customized ? " (retouché)" : "")}";
-                undo.SetAvailable(creator.Customized);
-            }
-            RefreshBasis();
-
-            // À droite : les retouches.
             var r = right.Content;
-            r.Add(Section("Personnaliser"));
-            Action after = () => { RefreshBasis(); RefreshNav(); };
+            r.Add(ImagineTheme.TextLabel("Personnalisation", 36f, ImagineTheme.OrPale, ImagineTheme.TitleFont));
+            r.Add(new OrnamentLine(560f, 6f) { style = { marginTop = 2f, marginBottom = 8f, alignSelf = Align.FlexStart } });
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
+            scroll.style.flexGrow = 1;
+            r.Add(scroll);
+            var s = scroll.contentContainer;
+            ImagineButton undo = null;
+            Action after = () => { RefreshNav(); undo?.SetAvailable(creator.Customized); };
 
-            r.Add(new OptionSelector(creator.SkinLabel, Tones(race.skinTones.Count), creator.SkinIndex, i => { creator.SetSkin(i); after(); },
+            // Sexe : les modèles de départ changent avec lui (ils sont rangés par genre).
+            s.Add(new OptionSelector("Sexe", new[] { "Homme", "Femme" }, look.feminine ? 1 : 0, i => creator.SetGender(i == 1)));
+
+            // Modèle de départ (un visage, une coiffure, des couleurs déjà accordés) : la base des retouches.
+            var presets = creator.PresetsOfGender();
+            if (presets.Count > 0)
+            {
+                var names = new List<string>();
+                foreach (int i in presets) names.Add(race.presets[i].presetName);
+                int current = Mathf.Max(0, presets.IndexOf(creator.PresetIndex));
+                s.Add(new OptionSelector("Modèle", names, current,
+                                         i => creator.ApplyPreset(presets[i])));
+            }
+
+            s.Add(new OptionSelector(creator.SkinLabel, Tones(race.skinTones.Count), creator.SkinIndex, i => { creator.SetSkin(i); after(); },
                                      i => race.skinTones[i]));
-            var eyes = new List<string> { "Couleur de la race" };
-            eyes.AddRange(CharacterCreator.EyeNames);
-            r.Add(new OptionSelector("Yeux", eyes, creator.EyeIndex, i => { creator.SetEyes(i); after(); }, i => creator.EyeSwatch(i)));
             if (race.hasHair)
             {
-                r.Add(new OptionSelector("Cheveux", CharacterCreator.HairStyleNames, (int)look.hairStyle, i => { creator.SetHairStyle(i); after(); }));
-                r.Add(new OptionSelector("Couleur des cheveux", Tones(race.hairColors.Count), creator.HairIndex, i => { creator.SetHairColor(i); after(); },
+                s.Add(new OptionSelector("Coiffure", CharacterCreator.HairStyleNames, (int)look.hairStyle, i => { creator.SetHairStyle(i); after(); }));
+                s.Add(new OptionSelector("Couleur des cheveux", Tones(race.hairColors.Count), creator.HairIndex, i => { creator.SetHairColor(i); after(); },
                                          i => race.hairColors[i]));
             }
             if (race.beardAllowed && !look.feminine)
-                r.Add(new ImagineToggle("Barbe", look.beard, v => { creator.SetBeard(v); after(); }));
-            r.Add(new OptionSelector("Tunique", CharacterCreator.OutfitNames, creator.OutfitIndex, i => { creator.SetOutfit(i); after(); },
-                                     i => RaceCatalog.OutfitColors[i]));
-            r.Add(new OptionSelector("Pantalon", Tones(RaceCatalog.PantsColors.Length), creator.PantsIndex, i => { creator.SetPants(i); after(); },
-                                     i => RaceCatalog.PantsColors[i]));
-            r.Add(new ImagineSlider("Taille", CharacterAppearance.MinHeight, CharacterAppearance.MaxHeight, look.height, 0.01f, Percent,
+                s.Add(new OptionSelector("Barbe", new[] { "Aucune", "Oui" }, look.beard ? 1 : 0, i => { creator.SetBeard(i == 1); after(); }));
+            var eyes = new List<string> { "Couleur de la race" };
+            eyes.AddRange(CharacterCreator.EyeNames);
+            s.Add(new OptionSelector("Yeux", eyes, creator.EyeIndex, i => { creator.SetEyes(i); after(); }, i => creator.EyeSwatch(i)));
+            s.Add(new ImagineSlider("Taille", CharacterAppearance.MinHeight, CharacterAppearance.MaxHeight, look.height, 0.01f, Percent,
                                     v => { creator.SetHeight(v); after(); }));
-            r.Add(new ImagineSlider("Carrure", CharacterAppearance.MinBuild, CharacterAppearance.MaxBuild, look.build, 0.01f, Percent,
+            s.Add(new ImagineSlider("Carrure", CharacterAppearance.MinBuild, CharacterAppearance.MaxBuild, look.build, 0.01f, Percent,
                                     v => { creator.SetBuild(v); after(); }));
+            s.Add(new OptionSelector("Tunique", CharacterCreator.OutfitNames, creator.OutfitIndex, i => { creator.SetOutfit(i); after(); },
+                                     i => RaceCatalog.OutfitColors[i]));
+            s.Add(new OptionSelector("Pantalon", Tones(RaceCatalog.PantsColors.Length), creator.PantsIndex, i => { creator.SetPants(i); after(); },
+                                     i => RaceCatalog.PantsColors[i]));
+
+            undo = new ImagineButton("Annuler les retouches", () => creator.ApplyPreset(creator.PresetIndex), ImagineButton.Kind.Secondary, 42f, 17f);
+            undo.style.alignSelf = Align.FlexStart;
+            undo.style.marginTop = 10f;
+            undo.SetAvailable(creator.Customized);
+            s.Add(undo);
+
+            // L'instinct de la race, en rappel (maquette : « Instinct »).
+            s.Add(Section($"Instinct : {race.instinctName}", ImagineTheme.Espace3));
+            foreach (var effect in race.instinct.Describe())
+                s.Add(Bullet(effect.text, effect.good ? ImagineTheme.VieOk : ImagineTheme.Alerte, effect.good ? "+" : "−"));
+
+            // Dans une zone qui défile, rien ne doit s'écraser : les lignes gardent leur hauteur.
+            foreach (var child in s.Children()) child.style.flexShrink = 0;
+        }
+
+        /// <summary>La grille 3 × 3 des portraits de race. Rend la case à focaliser (la race choisie).</summary>
+        private VisualElement RaceGrid(VisualElement parent, RaceData race)
+        {
+            var grid = new VisualElement();
+            grid.style.flexDirection = FlexDirection.Row;
+            grid.style.flexWrap = Wrap.Wrap;
+            grid.style.justifyContent = Justify.SpaceBetween;
+            grid.style.marginTop = 6f;
+            parent.Add(grid);
+            VisualElement focus = null;
+            foreach (var r0 in RaceCatalog.All)
+            {
+                RaceData shown = r0;
+                var tile = new RaceTile(shown, shown == race);
+                tile.Picked = () => creator.SelectRace(shown);
+                grid.Add(tile);
+                if (shown == race || focus == null) focus = tile;
+            }
+            return focus;
         }
 
         private static string Percent(float v) => $"{(v - 1f) * 100f:+0;-0;0} %";
@@ -468,6 +448,68 @@ namespace Imagine.UI
         }
 
         // ====================================================================== Une ligne de race (médaillon)
+
+        /// <summary>Une case de la grille des races : le portrait, le nom posé dessus, un cadre de bronze (or si choisie).</summary>
+        private class RaceTile : VisualElement
+        {
+            public Action Picked;
+            private readonly bool selected;
+            private bool hover, focused;
+
+            public RaceTile(RaceData race, bool selected)
+            {
+                this.selected = selected;
+                focusable = true;
+                tabIndex = 0;
+                style.width = 152f;
+                style.height = 152f;
+                style.marginBottom = 10f;
+                style.justifyContent = Justify.FlexEnd;
+                style.backgroundColor = new Color(0.08f, 0.07f, 0.06f);
+                Texture2D portrait = ImagineTheme.OptionalImage("Races/" + race.id);
+                if (portrait != null)
+                {
+                    ImagineTheme.Background(this, portrait);
+                    style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
+                }
+                else
+                {
+                    var medal = new RacePortrait(race, 110f);
+                    medal.style.position = Position.Absolute;
+                    medal.style.left = 21f; medal.style.top = 8f;
+                    Add(medal);
+                }
+                var band = new VisualElement { pickingMode = PickingMode.Ignore };
+                band.style.backgroundColor = new Color(0f, 0f, 0f, 0.62f);
+                band.style.paddingTop = 2f; band.style.paddingBottom = 4f;
+                Add(band);
+                string name = race.family == "Feral" ? race.displayName : race.displayName;
+                var label = ImagineTheme.TextLabel(name, 22f, selected ? ImagineTheme.Or : ImagineTheme.Encre, ImagineTheme.TitleFont);
+                label.style.unityTextAlign = TextAnchor.MiddleCenter;
+                band.Add(label);
+
+                this.AddManipulator(new Clickable(() => Picked?.Invoke()));
+                RegisterCallback<NavigationSubmitEvent>(_ => Picked?.Invoke());
+                RegisterCallback<PointerEnterEvent>(_ => { hover = true; MarkDirtyRepaint(); });
+                RegisterCallback<PointerLeaveEvent>(_ => { hover = false; MarkDirtyRepaint(); });
+                RegisterCallback<FocusInEvent>(_ => { focused = true; MarkDirtyRepaint(); });
+                RegisterCallback<FocusOutEvent>(_ => { focused = false; MarkDirtyRepaint(); });
+                generateVisualContent += Draw;
+                Ornament.RepaintOnResize(this);
+            }
+
+            private void Draw(MeshGenerationContext mgc)
+            {
+                float w = resolvedStyle.width, h = resolvedStyle.height;
+                if (float.IsNaN(w) || w < 10f) return;
+                var p = mgc.painter2D;
+                Ornament.Rect(p, new Rect(1.5f, 1.5f, w - 3f, h - 3f), ImagineTheme.OrProfond, 4f);
+                Color border = selected ? ImagineTheme.Or : ImagineTheme.WithAlpha(ImagineTheme.OrAncien, hover || focused ? 1f : 0.7f);
+                Ornament.Rect(p, new Rect(1.5f, 1.5f, w - 3f, h - 3f), border, selected ? 2.5f : 1.5f);
+                if (selected) Ornament.Rect(p, new Rect(5f, 5f, w - 10f, h - 10f), ImagineTheme.WithAlpha(ImagineTheme.Or, 0.45f), 1f);
+                if (focused && !selected) Ornament.Rect(p, new Rect(4f, 4f, w - 8f, h - 8f), ImagineTheme.WithAlpha(ImagineTheme.Or, 0.6f), 1f);
+            }
+        }
 
         private class RaceRow : VisualElement
         {

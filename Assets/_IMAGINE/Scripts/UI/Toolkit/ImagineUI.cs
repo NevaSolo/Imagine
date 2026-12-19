@@ -83,6 +83,9 @@ namespace Imagine.UI
         private readonly List<UIScreen> stack = new List<UIScreen>();
         private bool hudPanelWasOpen;
         private int openedFrame = -1; // la touche qui ouvre un écran ne doit pas le refermer dans la même image
+        private HudView hud;
+        private DeathOverlay death;
+        private MockupOverlay mockup;
 
         public VisualElement RootElement => root;
         public UIScreen Top => stack.Count > 0 ? stack[stack.Count - 1] : null;
@@ -92,6 +95,7 @@ namespace Imagine.UI
         /// <summary>Crée l'interface (appelé par TestSceneBuilder).</summary>
         public static ImagineUI Create(bool showMainMenu)
         {
+            EnsureEventSystem();
             var go = new GameObject("Interface (UI Toolkit)");
             go.SetActive(false); // le UIDocument doit avoir ses PanelSettings AVANT de s'activer
             var doc = go.AddComponent<UIDocument>();
@@ -101,6 +105,22 @@ namespace Imagine.UI
             ui.showMainMenu = showMainMenu;
             go.SetActive(true);
             return ui;
+        }
+
+        /// <summary>
+        /// La souris, le clavier et la manette passent par un EventSystem. Sans lui, Unity 6 compte sur les
+        /// « actions du projet » de l'Input System, que le projet n'a pas : l'interface ne recevait alors aucun clic ni aucune touche.
+        /// </summary>
+        private static void EnsureEventSystem()
+        {
+            if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() != null) return;
+            var go = new GameObject("EventSystem");
+            go.AddComponent<UnityEngine.EventSystems.EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+            go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>(); // actions par défaut : souris, clavier, manette
+#else
+            go.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+#endif
         }
 
         private static PanelSettings CreatePanelSettings()
@@ -145,6 +165,12 @@ namespace Imagine.UI
             ImagineTheme.SetFont(root, ImagineTheme.TextFont);
             root.style.color = ImagineTheme.Encre;
             root.style.fontSize = 18f;
+            hud = new HudView();
+            root.Insert(0, hud); // sous les écrans
+            death = new DeathOverlay();
+            root.Insert(1, death);
+            // F12 : la maquette en transparence par-dessus tout (éditeur et builds de développement).
+            if (MockupOverlay.Available) { mockup = new MockupOverlay(); root.Add(mockup); }
         }
 
         // ================================================================== La pile d'écrans
@@ -216,6 +242,17 @@ namespace Imagine.UI
         /// <summary>L'inventaire (Tab, I) et l'artisanat (C, établi, forge, feu de camp). Un seul à la fois.</summary>
         public void OpenInventory() => OpenGameScreen(new InventoryScreen());
         public void OpenCrafting() => OpenGameScreen(new CraftingScreen());
+        public void OpenMarket(Merchant merchant) => OpenGameScreen(new MarketScreen(merchant));
+        public void OpenBuild() => OpenGameScreen(new BuildScreen());
+        public void OpenWorldMap() => OpenGameScreen(new WorldMapScreen());
+
+        /// <summary>Les métiers du village (forge, auberge, herboristerie, camp, Livre de l'Ancien) et le coffre.</summary>
+        public void OpenSmithy(Smithy s, int tab) => OpenGameScreen(new SmithyScreen(s, tab));
+        public void OpenInn(Inn i) => OpenGameScreen(new InnScreen(i));
+        public void OpenApothecary(Apothecary a, int tab) => OpenGameScreen(new ApothecaryScreen(a, tab));
+        public void OpenHuntingCamp(HuntingCamp c, int tab) => OpenGameScreen(new HuntingCampScreen(c, tab));
+        public void OpenElder(ElderLectern l) => OpenGameScreen(new ElderScreen(l));
+        public void OpenChest(StorageChest c) => OpenGameScreen(new ChestScreen(c));
 
         private void OpenGameScreen(UIScreen screen)
         {
@@ -256,6 +293,7 @@ namespace Imagine.UI
 
         private void Update()
         {
+            mockup?.Tick();
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (stack.Count > 0)
@@ -265,6 +303,13 @@ namespace Imagine.UI
                 }
                 // En jeu : la pause, si rien d'autre n'utilise Échap (un panneau du HUD vient de se fermer, la création...).
                 else if (!CharacterCreator.IsOpen && !hudPanelWasOpen && !PlayerIsDead()) OpenPause();
+            }
+
+            // En jeu, rien d'ouvert : M ouvre la carte du monde ; 1 à 8, la barre d'objets.
+            else if (stack.Count == 0 && !CharacterCreator.IsOpen && !hudPanelWasOpen && !UIState.MenuOpen && !PlayerIsDead())
+            {
+                if (Input.GetKeyDown(KeyCode.M)) OpenWorldMap();
+                else hud?.HandleHotbarKeys();
             }
 
             // Les touches qui ferment l'écran du dessus (Tab ou I : inventaire ; C : artisanat), et qui passent de l'un à l'autre.
@@ -289,6 +334,11 @@ namespace Imagine.UI
 
         private void LateUpdate()
         {
+            // Les écrans s'ajoutent à la racine après la maquette : elle repasse devant.
+            if (mockup != null && mockup.resolvedStyle.display == DisplayStyle.Flex && mockup.parent != null
+                && mockup.parent.IndexOf(mockup) != mockup.parent.childCount - 1) mockup.BringToFront();
+            hud?.Tick(stack.Count == 0 && (GameHUD.Instance == null || GameHUD.Instance.Current == GameHUD.Panel.None));
+            death?.Tick(!CharacterCreator.IsOpen && PlayerIsDead());
             // Retenu pour l'image suivante : Échap qui ferme l'inventaire ne doit pas ouvrir la pause.
             hudPanelWasOpen = GameHUD.Instance != null && GameHUD.Instance.Current != GameHUD.Panel.None;
         }

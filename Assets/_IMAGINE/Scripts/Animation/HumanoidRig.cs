@@ -17,5 +17,9 @@ namespace Imagine
         public Transform handSocket;
         [Tooltip("Pièces d'armure, affichées quand une armure est équipée.")]
         public Transform armor;
+
+        [Tooltip("Vrai modèle animé par un Animator (clips Mixamo) : body, head, shoulder et hip sont alors les VRAIS os, " +
+                 "et HumanoidAnimator n'ajoute que ce qui n'a pas encore de clip (coups, objet en main).")]
+        public bool animated;
     }
 }

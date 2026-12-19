@@ -26,7 +26,10 @@ namespace Imagine
         public float runThreshold = 2.5f;
 
         /// <summary>Durée du clip de mort (0 = pas de clip). Lue par WorldModelLibrary pour garder le corps visible.</summary>
-        public float DeathLength => anim != null && death != null ? anim[death].length : 0f;
+        public float DeathLength => Has(death) ? anim[death].length : 0f;
+
+        /// <summary>Le clip existe vraiment sur ce modèle (un nom vide ou inconnu ne doit jamais être joué).</summary>
+        private bool Has(string clip) => anim != null && !string.IsNullOrEmpty(clip) && anim[clip] != null;
 
         public void Setup(Animation animation)
         {
@@ -49,7 +52,7 @@ namespace Imagine
             }
             if (walk == null && run != null) walk = run;
             if (run == null) run = walk;
-            if (idle != null) anim.Play(idle);
+            if (Has(idle)) anim.Play(idle);
         }
 
         private void Start()
@@ -74,7 +77,7 @@ namespace Imagine
             if (!dead && health != null && health.IsDead)
             {
                 dead = true;
-                if (death != null) anim.CrossFade(death, 0.15f);
+                if (Has(death)) anim.CrossFade(death, 0.15f);
                 else transform.localRotation = baseRotation * Quaternion.Euler(0f, 0f, 90f); // couché sur le flanc
             }
             if (dead)
@@ -83,7 +86,7 @@ namespace Imagine
                 {
                     dead = false;
                     transform.localRotation = baseRotation;
-                    if (idle != null) anim.Play(idle);
+                    if (Has(idle)) anim.Play(idle);
                 }
                 return;
             }
@@ -96,7 +99,7 @@ namespace Imagine
             speed = Mathf.Lerp(speed, instant, 1f - Mathf.Exp(-10f * dt));
 
             // Attaque : une fois par coup porté.
-            if (ai != null && attack != null && ai.LastAttackTime > lastAttackSeen)
+            if (ai != null && Has(attack) && ai.LastAttackTime > lastAttackSeen)
             {
                 lastAttackSeen = ai.LastAttackTime;
                 if (Time.time - ai.LastAttackTime < 0.3f)
@@ -105,16 +108,16 @@ namespace Imagine
                     anim[attack].time = 0f;
                 }
             }
-            if (attack != null && anim.IsPlaying(attack) && anim[attack].time < anim[attack].length) return;
+            if (Has(attack) && anim.IsPlaying(attack) && anim[attack].time < anim[attack].length) return;
 
             string wanted = speed < 0.15f ? idle : (speed > runThreshold ? run : walk);
-            if (wanted == null) wanted = idle;
+            if (!Has(wanted)) wanted = Has(idle) ? idle : null;
             if (wanted != null && !anim.IsPlaying(wanted)) anim.CrossFade(wanted, 0.2f);
             if (wanted != null && (wanted == walk || wanted == run))
                 anim[wanted].speed = Mathf.Clamp(speed / (wanted == run ? 4f : 1.3f), 0.6f, 1.8f);
 
             // Pas de clip de marche : petits bonds.
-            if (walk == null && speed >= 0.15f) hop += dt * speed * 4f;
+            if (!Has(walk) && speed >= 0.15f) hop += dt * speed * 4f;
             else hop = 0f;
             transform.localPosition = basePosition + Vector3.up * (Mathf.Abs(Mathf.Sin(hop)) * 0.06f);
         }

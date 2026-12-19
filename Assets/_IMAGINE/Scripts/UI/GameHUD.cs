@@ -126,6 +126,8 @@ namespace Imagine
 
         public void OpenShop(Merchant m)
         {
+            // Le marché a son écran « bronze » (UI Toolkit, voir MarketScreen).
+            if (UI.ImagineUI.Instance != null && m != null) { UI.ImagineUI.Instance.OpenMarket(m); return; }
             merchant = m;
             Open(Panel.Shop);
         }
@@ -135,12 +137,15 @@ namespace Imagine
             smithy = s;
             // Une commande est prête ? On ouvre directement l'onglet « Mes commandes ».
             if (s != null && inventory != null && s.ReadyCountFor(inventory) > 0) smithyTab = 4;
+            // Les métiers ont leurs écrans « bronze » (UI Toolkit, voir VillageScreens).
+            if (UI.ImagineUI.Instance != null && s != null) { UI.ImagineUI.Instance.OpenSmithy(s, smithyTab); return; }
             Open(Panel.Smithy);
         }
 
         public void OpenInn(Inn i)
         {
             inn = i;
+            if (UI.ImagineUI.Instance != null && i != null) { UI.ImagineUI.Instance.OpenInn(i); return; }
             Open(Panel.Inn);
         }
 
@@ -149,6 +154,7 @@ namespace Imagine
             apothecary = a;
             // Une préparation est prête ? On ouvre l'onglet « Commander » (où on la récupère).
             if (a != null && inventory != null && a.ReadyCountFor(inventory) > 0) herbTab = 2;
+            if (UI.ImagineUI.Instance != null && a != null) { UI.ImagineUI.Instance.OpenApothecary(a, herbTab); return; }
             Open(Panel.Apothecary);
         }
 
@@ -158,12 +164,14 @@ namespace Imagine
             // Une prime remplie ou un travail prêt ? On ouvre directement le bon onglet.
             if (c != null && inventory != null && c.DoneCountFor(inventory) > 0) huntTab = 3;
             else if (c != null && inventory != null && c.ReadyCountFor(inventory) > 0) huntTab = 2;
+            if (UI.ImagineUI.Instance != null && c != null) { UI.ImagineUI.Instance.OpenHuntingCamp(c, huntTab); return; }
             Open(Panel.HuntingCamp);
         }
 
         public void OpenElder(ElderLectern lectern)
         {
             elderLectern = lectern;
+            if (UI.ImagineUI.Instance != null && lectern != null) { UI.ImagineUI.Instance.OpenElder(lectern); return; }
             Open(Panel.Elder);
         }
 
@@ -176,6 +184,7 @@ namespace Imagine
 
         public void OpenChest(StorageChest c)
         {
+            if (UI.ImagineUI.Instance != null && c != null) { UI.ImagineUI.Instance.OpenChest(c); return; }
             if (Current == Panel.Chest && chest != null && chest != c) chest.NotifyClosed();
             chest = c;
             Open(Panel.Chest);
@@ -283,8 +292,12 @@ namespace Imagine
 
             DrawMonsterBars();
             DrawNpcs();
-            DrawStatus();
-            DrawMessages();
+            bool toolkitHud = UI.ImagineUI.Instance != null; // le HUD « bronze » (HudView) remplace l'état, les messages et la barre de construction
+            if (!toolkitHud)
+            {
+                DrawStatus();
+                DrawMessages();
+            }
             if (showHelp) DrawHelp();
 
             if (Current == Panel.None)
@@ -292,7 +305,7 @@ namespace Imagine
                 DrawCrosshair();
                 DrawPrompt();
             }
-            if (building != null && building.IsBuilding) DrawBuildBar();
+            if (building != null && building.IsBuilding && !toolkitHud) DrawBuildBar();
 
             switch (Current)
             {
@@ -309,7 +322,7 @@ namespace Imagine
 
             DrawSleepOverlay();
 
-            if (health != null && health.IsDead) DrawDeathScreen();
+            if (health != null && health.IsDead && !toolkitHud) DrawDeathScreen(); // sinon : DeathOverlay (UI Toolkit)
         }
 
         private void EnsureStyles()
@@ -423,14 +436,17 @@ namespace Imagine
                 "<b>Commandes</b>  ([H] masquer)\n" +
                 "ZQSD / WASD : bouger   Maj : courir   Espace : sauter\n" +
                 "Souris : caméra   Molette : zoom\n" +
-                "Clic gauche : frapper / récolter\n" +
+                "Clic gauche : frapper   Clic droit maintenu : garde\n" +
                 "E : interagir / ramasser\n" +
                 "Tab ou I : inventaire   C : fabrication\n" +
-                "B : construire   Échap : fermer\n" +
+                "B : construire   M : carte   Échap : fermer\n" +
                 "F5 : sauvegarder   F9 : charger\n" +
                 "F3 : voir ce que pensent les PNJ";
-            GUI.Box(new Rect(viewWidth - 330, 10, 320, 164), "");
-            GUI.Label(new Rect(viewWidth - 320, 14, 300, 160), help, richStyle);
+            // Avec l'interface Toolkit, le coin haut-droit appartient à la minimap :
+            // l'aide descend en bas à droite (au-dessus de la barre de construction).
+            float y = UI.ImagineUI.Instance != null ? viewHeight - 174 - 150 : 10;
+            GUI.Box(new Rect(viewWidth - 330, y, 320, 164), "");
+            GUI.Label(new Rect(viewWidth - 320, y + 4, 300, 160), help, richStyle);
         }
 
         private void DrawCrosshair()

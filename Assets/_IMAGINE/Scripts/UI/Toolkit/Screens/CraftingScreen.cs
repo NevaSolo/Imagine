@@ -77,6 +77,7 @@ namespace Imagine.UI
             detail.style.flexGrow = 1;
             detail.style.backgroundColor = new Color(0.07f, 0.06f, 0.05f, 0.7f);
             ImagineTheme.Border(detail, 1f, ImagineTheme.WithAlpha(ImagineTheme.OrAncien, 0.45f));
+            UISkin.ApplyBox(detail, "inset");
             ImagineTheme.Padding(detail, ImagineTheme.Espace3, 24f);
             body.Add(detail);
 
@@ -362,9 +363,13 @@ namespace Imagine.UI
                 Refresh();
             }
 
+            private bool skinned;
+
             private void Refresh()
             {
-                ImagineTheme.Background(this, selected ? ImagineTheme.Selected : hover || focused ? ImagineTheme.ButtonHover : ImagineTheme.Button);
+                // Le skin : la ligne de la maquette (sélectionnée : cadre doré), sinon le fond dessiné.
+                skinned = UISkin.Apply(this, selected ? "row_selected" : hover || focused ? "row_hover" : "row", "row");
+                if (!skinned) ImagineTheme.Background(this, selected ? ImagineTheme.Selected : hover || focused ? ImagineTheme.ButtonHover : ImagineTheme.Button);
                 name.style.color = selected ? ImagineTheme.Or : ImagineTheme.Encre;
                 MarkDirtyRepaint();
             }
@@ -375,7 +380,7 @@ namespace Imagine.UI
                 if (float.IsNaN(w) || w < 10f) return;
                 var p = mgc.painter2D;
                 Color border = selected ? ImagineTheme.Or : ImagineTheme.WithAlpha(ImagineTheme.OrAncien, hover || focused ? 0.8f : 0.35f);
-                Ornament.Rect(p, new Rect(0.5f, 0.5f, w - 1f, h - 1f), border, selected ? 1.5f : 1f);
+                if (!skinned) Ornament.Rect(p, new Rect(0.5f, 0.5f, w - 1f, h - 1f), border, selected ? 1.5f : 1f);
                 if (craftable && known) Ornament.Diamond(p, new Vector2(w - 16f, h * 0.5f), 5f, ImagineTheme.Or);
             }
         }

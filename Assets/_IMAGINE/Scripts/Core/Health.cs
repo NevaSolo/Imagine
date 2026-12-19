@@ -18,6 +18,9 @@ namespace Imagine
         [Tooltip("Multiplicateur des dégâts reçus (1 = normal). Utilisé par l'instinct de race (ex : Drakéide la nuit).")]
         public float damageTakenMultiplier = 1f;
 
+        /// <summary>Réduction selon la source du coup (la garde du joueur, parée de face). Null : aucune.</summary>
+        [System.NonSerialized] public System.Func<GameObject, float> incomingDamageScale;
+
         [Tooltip("Ne peut pas mourir : la vie ne descend jamais sous 1 (PNJ importants comme le marchand).")]
         public bool cannotDie = false;
 
@@ -63,6 +66,7 @@ namespace Imagine
             }
 
             float finalDamage = amount * Mathf.Max(0f, damageTakenMultiplier) * (1f - Mathf.Clamp01(armor));
+            if (incomingDamageScale != null) finalDamage *= Mathf.Max(0f, incomingDamageScale(source)); // la garde du joueur
             Current = Mathf.Max(MinHealth, Current - finalDamage);
 
             OnDamaged?.Invoke(finalDamage, source);
